@@ -6,7 +6,7 @@ XT386 is a 386 PC emulator for the 8088. It is a DOS program that lets an XT wit
 
 It is extremely slow. It works.
 
-<!-- VIDEO -->
+https://github.com/user-attachments/assets/ad65b1f2-4113-4143-99f7-c8ac6a9a80ed
 
 | VGA | CGA |
 |---|---|
