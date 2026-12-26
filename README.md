@@ -10,7 +10,7 @@ https://github.com/user-attachments/assets/ad65b1f2-4113-4143-99f7-c8ac6a9a80ed
 
 | VGA | CGA |
 |---|---|
-| ![Windows 95 Solitaire on VGA](docs/solitaire-vga.png) | ![Windows 95 Solitaire on CGA](docs/solitaire-cga.png) |
+| <img src="docs/solitaire-vga.png" width="400" alt="Windows 95 Solitaire on VGA"> | <img src="docs/solitaire-cga.png" width="400" alt="Windows 95 Solitaire on CGA"> |
 
 ## How slow?
 
