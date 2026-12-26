@@ -18,7 +18,7 @@ CASES = {
     'same-trap': {'gate_access': 0x87},
     'same-split': {'user_sp': 0x1004},
     'same-iret': {'returns': True},
-    'absent-gate': {'gate_access': 0x06, 'fault': (11, 0x43)},
+    'absent-gate': {'gate_access': 0x06, 'fault': (11, 0x103)},
     'absent-code': {'code_access': 0x7a, 'fault': (11, 0x29)},
     'inner-legacy': {'inward': True},
     'inner-split': {'inward': True, 'kernel_sp': 0x1004},
@@ -55,7 +55,7 @@ def check(exe, rom, out, case):
     kernel_sp = case.get('kernel_sp', 0x300)
     gate_access = case.get('gate_access', 0xe6 if software else 0x86)
     code_access = case.get('code_access', 0x9a if inward else 0xfa)
-    gate_address = 0x9030 if invalid else 0x9088 if software else 0x9040
+    gate_address = 0x9030 if invalid else 0x9088 if software else 0x9100
     flags = 0x3046 if queued else 0x3246
     error_code, fault_offset, retired_before_fault, user_stack_delta = None, 0, 0, 0
     extra_entry = {}
@@ -80,16 +80,20 @@ def check(exe, rom, out, case):
     idt_limit = max(gate_address, *extra_entry) - 0x9000 + 7 if extra_entry else gate_address - 0x9000 + 7
     gate = struct.pack('<HHBBH', 0xf0, 0x28, 0, gate_access, 0)
     handler = (bytes.fromhex('b8efbe') if synchronous else bytes.fromhex('b82000e620')) + (b'\xcf' if returns else b'\xf4')
+    if inward and not returns and gate_access & 1:
+        handler=handler[:-1]+b'\xfa\xf4'
     gdt = b''.join((bytes(8), descriptor(0, 65535, 0x9a), descriptor(0, 65535, 0x92),
                    descriptor(0x2000, 0xfff, 0xfa), descriptor(0x3000, 0x1fff, 0xf2),
                    descriptor(0x4000, 0xfff, code_access), descriptor(0x5000, 0x2b, 0x81),
                    descriptor(0x6000, 0x1fff, 0x92)))
     bootstrap = [
         'cli',
+        # Keep external IRQ0 distinct from the #DF vector during fault entry.
+        'mov al,13h', 'out 20h,al', 'mov al,20h', 'out 21h,al', 'mov al,1', 'out 21h,al',
         f'mov dword [{gate_address}],{int.from_bytes(gate[:4], "little")}',
         f'mov dword [{gate_address+4}],{int.from_bytes(gate[4:], "little")}',
         f'mov dword [40f0h],{int.from_bytes(handler[:4], "little")}',
-        f'mov word [40f4h],{int.from_bytes(handler[4:], "little")}',
+        f'mov dword [40f4h],{int.from_bytes(handler[4:], "little")}',
         f'mov dword [2100h],{int.from_bytes(guest[:4], "little")}' if synchronous else 'mov byte [2100h],0f4h',
         *[f'mov byte [{0x2100+i}],{value}' for i, value in enumerate(guest) if i >= 4],
         *[f'mov dword [{address+offset}],{int.from_bytes(entry[offset:offset+4], "little")}'
@@ -154,6 +158,10 @@ def check(exe, rom, out, case):
             want['bases'][1] = 0x4000
             want['access'][1] = code_access | 1
             if inward:
+                if gate_access & 1:
+                    want['EIP']+=1
+                    want['EFLAGS'] &= ~0x200
+                    want['retired']+=1
                 want['retired'] += 1  # HLT is privileged, so only CPL0 retires it.
                 want['segments'][2], want['bases'][2], want['access'][2] = 0x38, 0x6000, 0x93
     for at, value in accessed.items():
@@ -180,7 +188,7 @@ def check(exe, rom, out, case):
     assert actual['state']==want, (actual['state'], want)
     assert record['RAM_equal'] and record['backing_equal']
     assert actual['system']==dict(TR=[0x30, 0x5000, 0x2b, 0x83, 0, 1] if inward else [0]*6, LDTR=[0]*6)
-    expected_stop = 4 if fault and not software else 1 if not fault and inward and not returns else 5
+    expected_stop = 1 if not fault and inward and not returns else 5
     assert actual['stop'] == expected_stop
     if fault:
         assert actual['protected_diagnostic']==dict(vector=fault[0], error=fault[1], reason=0)

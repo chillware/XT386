@@ -57,7 +57,7 @@ def main():
                 (1, 5, 8, 0x7c06, 3), (2, None, 11, 0x7c0b, 5)):
             got = checked(demand, file_fail=dict(name='C:\\XT386.EXE',
                           operation='read', call=nth, error=error, partial=partial))
-            assert got['exit_code'] == 2 and got['stop'] == 3
+            assert got['exit_code'] == 1 and got['stop'] == 3
             assert got['native_error'] == (error if error is not None else 0xff01)
             assert got['state']['EIP'] == ip and got['state']['retired'] == count
             assert got['state']['cr2'] == 0 and not (got['pending'] or got['ISR'] or got['shadow'])
@@ -71,7 +71,7 @@ def main():
         reset_sector = reset_code.ljust(510, b'\0') + b'\x55\xaa'
         reset_args = dict(initial_RAM=owned_removable_firmware(initial(reset_sector, rom, 18)),
                           host_clock=lambda: 0, seconds=10, native_guard=16000000,
-                          outer_irq9_packets=((1, 1, 12),), keyboard_words=(0x0433,))
+                          outer_irq9_packets=((1, 1, 12),), keyboard_words=(0x0433,0x1559))
         reset_image = reset_sector.ljust(1474560, b'\0')
         before, after = (run(exe, reset_image, **reset_args) for exe in (embedded, demand))
         record['cases']['guest_reset'] = {

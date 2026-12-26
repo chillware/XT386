@@ -24,17 +24,23 @@ def main():
     try:
         for name,hexcode,expected,changes,extra,m in cases(build,a.out,literal,fixed_drive=True):
             if name not in('VM-int-disk-identity','VM-int-disk-noncontiguous','VM-int-disk-shadow','VM-int-disk-readonly'):continue
+            if name.endswith('readonly'):
+                expected['cr2']=0x800  # First protected byte of the disk buffer.
             code=bytes.fromhex(hexcode).ljust(510,b'\0')+b'\x55\xaa';image=bytearray(code+bytes(737280-512))
             for at,raw in extra.items():image[at:at+len(raw)]=raw
             image=bytes(image);cold=owned_firmware(initial(code,a.rom.read_bytes(),9));cold[0x475]=1;ram=bytearray(cold)
             for at,raw in changes.items():ram[at:at+len(raw)]=raw
             disk=bytes(512)+DATA+bytes(1048576-1024);cfg=b'RAM_MB=8\r\nHDD0=FIXED.IMG\r\n'
             g=run(a.exe.read_bytes(),image,initial_RAM=cold,host_clock=lambda:0,seconds=30,native_guard=64000000,extra_files={'XT386.CFG':cfg,'FIXED.IMG':disk},writable_files=('FIXED.IMG',))
-            row=dict(name=name,PASS=False,expected=expected,actual={k:g[k]for k in('state','stop','native_error','pending','ISR','shadow','system','paging','file_io')});rows.append(row);save()
+            row=dict(name=name,PASS=False,expected=expected,actual={k:g[k]for k in('state','stop','native_error','pending','ISR','shadow','protected_diagnostic','system','paging','file_io')});rows.append(row);save()
             for n in('effective_RAM','scratch'):(a.out/(name+'-'+n+'.gz')).write_bytes(gzip.compress(g[n],mtime=0))
             assert g['state']==expected,(name,g['state'],expected)
             assert g['effective_RAM']==ram and g['scratch']==bytes(8388608)and g['screen']==ram[0xb8000:0xbc000],name
-            assert g['stop']==2 and g['native_error']==0 and g['native_completed']and g['exit_code']==2
+            # A write to a present read-only user page sets P, W and U.
+            # Other cases end on the explicit UD2 after the transfer.
+            vector,error=(14,7) if name.endswith('readonly') else (6,0)
+            assert g['protected_diagnostic']==dict(vector=vector,error=error,reason=0)
+            assert g['stop']==5 and g['native_error']==0 and g['native_completed']and g['exit_code']==2
             assert g['extra_files']=={'XT386.CFG':cfg,'FIXED.IMG':disk}
             assert not g['handles']and not g['allocations']and not g['scratch_exists']and g['INT24_restored']and g['input_unchanged']
             assert g['pending']==g['ISR']==g['shadow']==0

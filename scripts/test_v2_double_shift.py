@@ -6,7 +6,7 @@ from pathlib import Path
 import time
 
 from test_bios_post import initial
-from test_v2_core import literal, shift_cases
+from test_v2_core import expect_real_fault,literal, shift_cases
 from test_v2_floppy_media import owned_removable_firmware
 from v2_harness import run
 
@@ -89,6 +89,7 @@ def main():
             expected=bytearray(cold)
             for at,value in changes.items():
                 expected[at:at+len(value)]=value
+            if stop==2:expect_real_fault(wanted,expected)
             g=run(exe,image,initial_RAM=cold,host_clock=lambda *_:0,seconds=5,native_guard=16000000)
             row=dict(name=name,complete=False,wanted=wanted,actual=g['state'],
                      stop=g['stop'],RAM_equal=g['effective_RAM']==expected)

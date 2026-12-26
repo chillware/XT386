@@ -15,7 +15,7 @@ def main():
     p=argparse.ArgumentParser()
     for n in('exe','out'):p.add_argument('--'+n,type=Path,required=True)
     p.add_argument('--decode-only',action='store_true',help='Independent internal decode ABI:it must not publish a descriptor-read/privilege proof')
-    p.add_argument('--shared-data-keys',action='store_true',help='Validation proofs share DS/ES/FS/GS keys only;CS/SS and all other proof fields remain distinct')
+    p.add_argument('--shared-data-keys',action=argparse.BooleanOptionalAction,default=True,help='Validation proofs share DS/ES/FS/GS keys only;CS/SS and all other proof fields remain distinct')
     a=p.parse_args();assert not a.out.exists();started=time.monotonic()
     raw=a.exe.read_bytes();m=layout(raw[32:]);text=a.exe.with_name('native.map').read_text();symbols=code_symbols(text,m)
     names={n:int(at,16)for at,n in re.findall(r'^\s*[0-9A-Fa-f]+\s+([0-9A-Fa-f]+)\s+(\S+)\s*$',text,re.M)}

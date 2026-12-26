@@ -15,7 +15,7 @@ def main():
     rom = args.rom.read_bytes()
     binary = args.exe.read_bytes()
     # Load words from both firmware pages. Each must be supplied by DOS reads.
-    boot = bytes.fromhex('b800f08ed8a100e08b1e00f0f4')
+    boot = bytes.fromhex('b800f08ed8a100e08b1e00f0faf4')
     image = (boot.ljust(510,b'\0')+b'\x55\xaa').ljust(1474560,b'\0')
     path = r'C:\TOOLS\GLABIOS.ROM'
     common = dict(command_tail=b'CASE.BIN', seconds=30, capture_diagnostic_log=True)
@@ -43,7 +43,7 @@ def main():
             assert result['file_io'][path]['read']>=16384,name
             assert result['outer_DTA_restored']
             lines = result['stdout'].splitlines()
-            assert lines[-1:] == ['XT386 ended normally.']
+            assert lines[-1:] == ['Guest halted with interrupts disabled.']
             notice = ' scratch files found. Files left by a stopped XT386 are safe to delete.'
             assert sorted(lines[:-1]) == ([n+notice for n in ('XT386','XT387')] if name=='older scratch sets' else [])
         else:
@@ -71,7 +71,7 @@ def main():
         assert corrupt['exit_code']==0 and corrupt['state']==intact['state'] and not corrupt['handles']
         assert corrupt['extra_files']['XT386.LOG']==user_log
         assert corrupt['stdout'].splitlines()==[
-            'XT386 ended normally.',
+            'Guest halted with interrupts disabled.',
             'Could not save XT386.LOG. Check disk space, write access and any existing file.',
         ]
         rows.append(dict(case='short report overlay',bytes_read=expected_size-1))

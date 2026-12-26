@@ -18,6 +18,9 @@ def owned_firmware(e, memory_entry=False):
 
 def initial(sector,rom,spt):
  e=platform(sector)+bytearray(7*1048576);e[0xfe000:0x100000]=rom
+ # Standalone POST gives the debugger notification an IRET at F000:FF80.
+ # This is the expected cold image, never an input to the executing guest.
+ struct.pack_into('<HH',e,0x68*4,0xff80,0xf000)
  offsets=struct.unpack_from('<31H',rom,0x1ee3)
  # Source0.4.0 INT_IRQ default vector is FF23. It collides with our owned
  # IRQ program, so the declared profile maps these defaults to a frontier.

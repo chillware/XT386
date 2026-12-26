@@ -4,7 +4,8 @@ START=time.monotonic()
 import argparse,gzip,hashlib,json,struct
 from pathlib import Path
 from v2_harness import run
-from test_v2_core import literal,owned_firmware
+from test_v2_core import expect_real_fault,literal
+from test_v2_floppy_media import owned_removable_firmware as owned_firmware
 from test_bios_post import initial
 
 def main():
@@ -15,11 +16,12 @@ def main():
     ins=['fa','b90000','e2fe','b800b8','8ec0','26a17400','89c3','26c7067400411e','e2fe']
     code=bytes.fromhex(''.join(ins));sector=code+b'\0'*(510-len(code))+b'\x55\xaa';image=sector+bytes(737280-512)
     (a.out/'memory.img').write_bytes(image)
-    # Endpoint is explicit unsupported0F0B, not a benchmark/halt wake policy.
+    # UD2 pushes a real-mode fault frame and reaches the default vector.
     sector=bytearray(sector);sector[len(code):len(code)+2]=b'\x0f\x0b';image=bytes(sector)+bytes(737280-512);(a.out/'memory.img').write_bytes(image)
     cold=owned_firmware(initial(bytes(sector),a.rom.read_bytes(),9));expected=literal([0x720,0,0,0x720,0x7c00,0,0,0],ip=0x7c00+len(code),flags=2,retired=131079)
     expected['segments'][0]=0xb800;expected['bases'][0]=0xb8000
     wanted=bytearray(cold);wanted[0xb8074:0xb8076]=b'\x41\x1e'
+    expect_real_fault(expected,wanted)
     g=run(a.exe.read_bytes(),image,initial_RAM=cold,seconds=30,native_guard=128000000)
     d=dict(complete=False,EXE=hashlib.sha256(a.exe.read_bytes()).hexdigest(),expected=expected,actual={k:v for k,v in g.items()if k not in('effective_RAM','scratch','screen','foreign_file')},seconds=time.monotonic()-START,qualification=__doc__)
     def save():(a.out/'result.json').write_text(json.dumps(d,indent=2)+'\n')

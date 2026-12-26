@@ -15,6 +15,17 @@ from unicorn.x86_const import *
 
 BASE, FRAMES = 0x10000, 0x40000
 SHA = lambda b: hashlib.sha256(b).hexdigest()
+def expect_real_fault(cpu, ram):
+    """Real-mode exception with a 16-bit stack and the default POST vector."""
+    sp = (cpu['registers'][4] - 6) & 0xffff
+    cpu['registers'][4] = (cpu['registers'][4] & 0xffff0000) | sp
+    struct.pack_into('<3H', ram, cpu['bases'][2]+sp, cpu['EIP'], cpu['segments'][1], cpu['EFLAGS'] & 0xffff)
+    cpu['EFLAGS'] &= ~0x300
+    cpu['segments'][1] = 0xf000
+    cpu['bases'][1] = 0xf0000
+    cpu['EIP'] = 0xffd0
+
+
 def owned_firmware(e):
     return legacy_owned_firmware(e,memory_entry=True)
 NAMES = ('boot discard lazy core step arch sector first count stop error '

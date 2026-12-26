@@ -35,16 +35,23 @@ def main():
     add('sixteen-output-values',bytes.fromhex('bf0090')+b''.join(bytes([0xb0,v,0xe6,0x61,0xe4,0x61,0xaa])for v in values)+b'\xf4',r,77,{0x9000:bytes(values)},control=dict(portB=0x7c,PIT0_low=0,PIT0_phase=0,PIT0_reload=0))
     for value in(0,0x41,0x42,0x43,0x80,0xc0):
         r=base.copy();r[0]=0xdead1200+value
+        if value in (0x41,0x42,0x43,0xc0):
+            add(f'speaker-control-{value:x}',bytes.fromhex('b074e661')+bytes([0xb0,value,0xe6,0x61,0xf4]),r,16,control=dict(portB=value,PIT0_low=0,PIT0_phase=0,PIT0_reload=0))
+            continue
         add(f'connected-change-closed-{value:x}',bytes.fromhex('b074e661')+bytes([0xb0,value,0xe6,0x61,0xf4]),r,14,stop=2,ip=6,control=dict(portB=0x74,PIT0_low=0,PIT0_phase=0,PIT0_reload=0))
     for low,high in((1,0),(0,1),(0x34,0x12)):
         r=base.copy();r[0]=0xdead1200+high
+        if high:
+            add(f'nondefault-reload-{low:x}-{high:x}',bytes([0xb0,low,0xe6,0x40,0xb0,high,0xe6,0x40,0xf4]),r,16,control=dict(portB=0x40,PIT0_low=low,PIT0_phase=0,PIT0_reload=0))
+            continue
         add(f'nondefault-reload-closed-{low:x}-{high:x}',bytes([0xb0,low,0xe6,0x40,0xb0,high,0xe6,0x40,0xf4]),r,14,stop=2,ip=6,control=dict(portB=0x40,PIT0_low=low,PIT0_phase=1,PIT0_reload=0))
     r=base.copy();r[0]=0xdead1234
     add('first-byte-is-retained',bytes.fromhex('b034e640f4'),r,14,control=dict(portB=0x40,PIT0_low=0x34,PIT0_phase=1,PIT0_reload=0))
     for port,op in((0x61,0xed),(0x61,0xef),(0x40,0xed),(0x40,0xef)):
         r=base.copy();r[2]=0x55660000+port
         add(f'word-closed-{port:x}-{op:x}',b'\xba'+struct.pack('<H',port)+bytes([op,0xf4]),r,12,stop=2,ip=3)
-    for port in(0x41,0x42,0x43,0x62,0x63):
+    add('mode-two-control',bytes.fromhex('e643f4'),base.copy(),13)
+    for port in(0x41,0x42,0x62,0x63):
         add(f'other-register-closed-{port:x}',bytes([0xe6,port,0xf4]),base.copy(),11,stop=2,ip=0)
     r=base.copy();r[0]=0xdead1240;r[1]=0x11220000
     add('pending-timer-survives-default-restore',bytes.fromhex('b001e621b92c01fb90e2fdfab000e640e640b040e661f4'),r,622)
@@ -55,10 +62,16 @@ def main():
         for at,v in changes.items():want_ram[at:at+len(v)]=v
         want=literal(regs,flags=0x47,ip=0x7c00+ip,retired=count);timed=name.startswith('pending-');calls=[0]
         def clock():calls[0]+=1;return int(timed and calls[0]>=3)
-        g=run(blob,sector+bytes(737280-512),initial_RAM=cold,host_clock=clock,seconds=10,native_guard=4000000)
+        g=run(blob,sector+bytes(737280-512),initial_RAM=cold,host_clock=clock,seconds=10,native_guard=4000000,
+              **({} if timed else dict(host_pit_clock=lambda *_:0)))
         row=dict(name=name,PASS=False,expected=want,actual=g['state'],control=g.get('postBIOS_control'),expected_control=control,report=g['report']);rows.append(row);save()
         assert g['state']==want,(name,g['state'],want)
         assert g['effective_RAM']==want_ram and g['scratch']==bytes(8388608)and g['screen']==want_ram[0xb8000:0xbc000]
+        if name.startswith('nondefault-reload-') and stop==1:
+            # A running counter adopts the new divisor on its next period.
+            assert g['PIT8253']['reload_pending']==1
+            low,high=code[len(prefix)+1],code[len(prefix)+5]
+            assert g['PIT8253']['next_reload']==low+256*high
         assert g['postBIOS_control']==control and g['PIC']==dict(mask=int(timed),read_ISR=0)
         assert g['stop']==stop and g['pending']==int(timed)and g['ISR']==0 and g['shadow']==0
         assert g['native_completed']and not g['handles']and not g['allocations']and not g['scratch_exists']and g['INT09_restored']and g['INT24_restored']and g['input_unchanged']
@@ -96,7 +109,7 @@ def main():
                 regs=VM_BASE.copy();v=0 if port==0x40 else 0x74
                 if not deny:regs[0]=0xaabbcc00+v
                 body=[]if deny else[f'mov al,{v}',f'out {port},al']+([f'out {port},al']if port==0x40 else[f'in al,{port}'])
-                name,raw,want,changes,extra,meta=make(f'PB-{port:x}-{pg}-{deny}',body,regs,0x20002,literal,assemble,a.out,pg=pg,vm_flags=0x20002,tss=True,port=port,bitmap=(1<<(port&7))if deny else 0,touches=((16,False),)if pg else(),terminal=f'out {port},al'if deny else'db 0fh,0bh',retired_body=0 if deny else 3,ip=0x500 if deny else None,stop=5 if deny else 2,diag=(13,0,0)if deny else(65535,0,0))
+                name,raw,want,changes,extra,meta=make(f'PB-{port:x}-{pg}-{deny}',body,regs,0x20002,literal,assemble,a.out,pg=pg,vm_flags=0x20002,tss=True,port=port,bitmap=(1<<(port&7))if deny else 0,touches=((16,False),)if pg else(),terminal=f'out {port},al'if deny else'db 0fh,0bh',retired_body=0 if deny else 3,ip=0x500 if deny else None,stop=5,diag=(13,0,0)if deny else(6,0,0))
                 sector=bytes.fromhex(raw).ljust(510,b'\0')+b'\x55\xaa';cold=owned_removable_firmware(initial(sector,rom,9));want_ram=bytearray(cold)
                 for at,val in changes.items():want_ram[at:at+len(val)]=val
                 g=run(blob,sector+bytes(737280-512),initial_RAM=cold,host_clock=lambda:0,seconds=10,native_guard=16000000);row=dict(name=name,PASS=False,expected=want,actual=g['state'],report=g['report']);rows.append(row);save()

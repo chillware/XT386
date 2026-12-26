@@ -21,7 +21,7 @@ def main():
            'v2_pit_source_defer_run v2_pit_source_host_flags v2_stop v2_native_error pending ISR '
            'v2_pit_sync v2_pit_bus_reset v2_pit_phase v2_pit_output '
            'v2_clock_due v2_clock_covered').split()
-    includes=[ROOT/'src/v2'/n for n in ('pit_counter.inc','pit_bus.inc')]+[a.source.resolve()]
+    includes=[ROOT/'src/v2'/n for n in ('pit_counter.inc','pit_bus.inc','pit_speaker.inc')]+[a.source.resolve()]
     pins={str(f):hashlib.sha256(f.read_bytes()).hexdigest()for f in [Path(__file__),*includes]}
     asm='cpu 8086\nbits 16\norg 100h\nV2_EVENT_FRONTIER equ 4\nV2_FRONTIER equ 2\n'
     asm+=''.join('%include "'+f.as_posix()+'"\n'for f in includes)
@@ -44,6 +44,7 @@ v2_stop resw 1
 pending resb 1
 ISR resb 1
 v2_io_output_value resb 1
+v2_portB resb 1
 '''
     src=a.out/'literal.asm';binary=a.out/'literal.bin';src.write_text(asm)
     result=dict(complete=False,cases=[],source_pins=pins,scope=__doc__,seconds_bound=60)

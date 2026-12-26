@@ -315,7 +315,7 @@ def main():
     p.add_argument('--expect-flat32-branches',action='store_true',help='New admitted branch lane also retires the fixture finalJMP;old register-only count stays distinct')
     p.add_argument('--decimal-family',action='store_true',help='Independent retained decimal equations in protected16/32')
     p.add_argument('--absent-serial',action='store_true',help='Literal selected no-UART inventory in protected16/32')
-    p.add_argument('--loader-mul',action='store_true',help='Explicit new unsigned F7/4 register classifier;old baseline remains unchanged')
+    p.add_argument('--loader-mul',action=argparse.BooleanOptionalAction,default=True,help='Explicit new unsigned F7/4 register classifier;old baseline remains unchanged')
     a=p.parse_args();deadline=START+120
     assert not a.high_ip or (a.bits==32 and a.code_base==0)
     assert not a.flat_boundaries or (a.bits==32 and a.code_base==0)

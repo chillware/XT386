@@ -42,12 +42,12 @@ def main():
     configs.append(('real-IRQ50-return',raw,want,changes,1))
     for pg in(False,True):
         handler=['push eax','mov eax,12345678h','mov [ss:1100h],eax','mov al,20h','out 20h,al','pop eax','iretd']
-        n,code,e,ch,extra,m=vm_make('remapped-clock-'+str(pg),build,a.out,literal,vector=0x50,idt_limit=0x287,gate=0x8e,flags=0x23202,insn='b95802e2fe0fac',roundtrip=True,handler=handler,pg=pg,prep_extra=['mov al,13h','out 20h,al','mov al,50h','out 21h,al','mov al,1','out 21h,al']+pit_ops)
+        n,code,e,ch,extra,m=vm_make('remapped-clock-'+str(pg),build,a.out,literal,vector=0x50,idt_limit=0x287,gate=0x8e,flags=0x23202,insn='b95802e2fe0f0b',roundtrip=True,handler=handler,pg=pg,prep_extra=['mov al,13h','out 20h,al','mov al,50h','out 21h,al','mov al,1','out 21h,al']+pit_ops)
         e['registers'][1]&=0xffff0000;e['EIP']=0x505;e['retired']=m['entry_retired']+1+600+7
         frame=struct.pack('<9I',0x503,0,0x23202,BASE[4],0x2000,0x1111,0x3000,0x4000,0x5000)
         for i,v in enumerate(frame):
             at=0x6fdc+i;pa=(0x30000|(at&4095))if pg else at;ch[pa]=bytes([v])
-        configs.append((n,bytes.fromhex(code)+b'\x55\xaa',e,ch,2))
+        configs.append((n,bytes.fromhex(code)+b'\x55\xaa',e,ch,5))
     try:
         for name,raw,want,changes,stop in configs:
             assert time.monotonic()-START<120

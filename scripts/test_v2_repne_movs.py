@@ -60,7 +60,7 @@ def main():
             for n in('effective_RAM','scratch'):(a.out/(name+'-'+n+'.gz')).write_bytes(gzip.compress(g[n],mtime=0))
             assert g['state']==expected,(name,g['state'],expected)
             assert g['effective_RAM']==ram and g['scratch']==bytes(8388608)and g['screen']==ram[0xb8000:0xbc000]
-            assert g['native_completed']and g['exit_code']==2 and g['stop']==2 and not g['handles']and not g['allocations']and not g['scratch_exists']and g['INT24_restored']and g['input_unchanged']
+            assert g['native_completed']and g['exit_code']==2 and g['stop']==5 and g['protected_diagnostic']==dict(vector=6,error=0,reason=0) and not g['handles']and not g['allocations']and not g['scratch_exists']and g['INT24_restored']and g['input_unchanged']
             row['PASS']=True;save();print('PASS cold F2 MOVS',name,flush=True)
         r['complete']=True
     except BaseException as e:r['error']=repr(e);raise

@@ -56,7 +56,7 @@ def main():
             u.hook_add(UC_HOOK_MEM_READ,read,begin=0x40000,end=0x49fff)
             def stop(machine,at,size,unused):
                 if machine.mem_read(at,1)==b'\xc3':stopped.append(at);machine.emu_stop()
-            u.hook_add(UC_HOOK_CODE,stop,begin=base+site['PC'],end=base+site['PC']+80)
+            u.hook_add(UC_HOOK_CODE,stop,begin=base+site['PC'],end=base+symbols['v2_data_width']['PC']-1)
             u.emu_start(base+site['PC'],base+m['data_file_offset'],count=100)
             assert len(stopped)==1
             cost=prices.finish()
@@ -70,7 +70,19 @@ def main():
             assert u.reg_read(UC_X86_REG_ES)==(0x4000 if offset<4095 else second)
             assert u.reg_read(UC_X86_REG_EFLAGS)==increment_flags(end-1,carry)
             assert [u.reg_read(r)for r in regs]==before_regs
-            assert bytes(u.mem_read(0,1048576))==before
+            # The VGA read guard saves FLAGS and AX below SP, even on RAM.
+            sp=data+m['stack_top']-32
+            saved_ax=0xdead if offset<4095 else 0xde00|(expected&255)
+            if offset==4095:
+                saved_flags=0x646  # XOR SI,SI
+            else:
+                # Last comparison before PUSHF, SI against 4095 or 4096.
+                left,right=(offset,4095) if offset<4095 else (1,4096)
+                diff=(left-right)&0xffff
+                saved_flags=0x603 | ((diff&0x8000)>>8) | (int(left&15 < right&15)<<4)
+                saved_flags|=int((diff&255).bit_count()%2==0)<<2
+            stack=saved_ax.to_bytes(2,'little')+saved_flags.to_bytes(2,'little')
+            assert bytes(u.mem_read(0,1048576))==before[:sp-4]+stack+before[sp:]
             rows.append(dict(alias=alias,offset=offset,PASS=True,clocks_min=cost['clocks_min'],clocks_max=cost['clocks_max']))
     assert all(sha(Path(k).read_bytes())==v for k,v in pins.items())
     a.out.write_text(json.dumps(dict(complete=True,cases=rows,pins=pins,source_bookends=True,seconds=time.monotonic()-START,scope=__doc__),indent=2)+'\n')

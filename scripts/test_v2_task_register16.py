@@ -107,7 +107,7 @@ dw 0aa55h
         assert g['state']==want, (name, g['state'], want)
         assert g['system']==dict(TR=expected_tr, LDTR=[0]*6)
         assert row['effective_RAM_equal'] and row['backing_equal']
-        assert g['stop']==(2 if fault and fault[2] else 5 if fault else 1)
+        assert g['stop']==(2 if fault and (fault[2] or fault[0]==11) else 5 if fault else 1)
         if fault:
             assert g['protected_diagnostic']==dict(zip(('vector','error','reason'),fault))
         assert g['native_completed'] and not any(g[k] for k in ('pending','ISR','shadow','handles','allocations','scratch_exists'))

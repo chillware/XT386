@@ -38,6 +38,14 @@ class ColdLinkABI:
             for target,stub in re.findall(r'V2_CS_LINK (\S+),(\S+)',block):
                 a,b,c=self.code[stub],self.code[stub+'_far'],self.code[target]
                 assert a['section']==stub_section and b['section']==c['section']==target_section
+                # Two hot paths inline the hit and call across segments on a miss.
+                if target in ('v2_checked_pm_memory_rights','v2_checked_translate_linear'):
+                    a=self.code[stub+'.checked']
+                    assert a['section']==stub_section
+                    if target=='v2_checked_translate_linear':
+                        # Restore BX from DI and DI from ES before the call.
+                        assert exe[32+a['PC']:36+a['PC']]==bytes.fromhex('89fb8cc7')
+                        a=dict(a,PC=a['PC']+4,offset=a['offset']+4)
                 pointer=virtual[stub+'_ptr'];self.pointers.append((pointer,b['offset'],0x1010+b['paragraph']))
                 assert exe[32+a['PC']:32+a['PC']+5]==b'\xff\x1e'+struct.pack('<H',pointer)+b'\xc3'
                 raw=exe[32+b['PC']:32+b['PC']+4];assert raw[0]==0xe8 and raw[3]==0xcb

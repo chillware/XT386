@@ -136,7 +136,7 @@ def main():
         tracked(operation+" partial transfer at bank boundary",new)
         clean(new)
         equal(old,new)
-        assert new["exit_code"]==2 and new["provider_failures"][0]["actual_partial_bytes"]==17
+        assert new["exit_code"]==1 and new["stop"]==3 and new["provider_failures"][0]["actual_partial_bytes"]==17
         assert new["provider_failures"][0]["position"]==0x200000
         pass_case()
 

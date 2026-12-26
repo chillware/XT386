@@ -10,7 +10,8 @@ import argparse,gzip,hashlib,json,struct
 from pathlib import Path
 from common import ROOT
 from v2_harness import run
-from test_v2_core import owned_firmware,literal
+from test_v2_core import literal,expect_real_fault
+from test_v2_floppy_media import owned_removable_firmware as owned_firmware
 from test_bios_post import initial
 
 SHA=lambda b:hashlib.sha256(b).hexdigest()
@@ -55,6 +56,11 @@ def main():
         ticks=[0]
         def clock():
             value=1 if name=='NM-pending-retained'and ticks[0]>=2 else 0;ticks[0]+=1;return value
+        if name=='TF-frontier':
+            # The trace trap saves the next IP after ESC retires.
+            expected['EIP']+=len(instruction)
+            expected['retired']+=1
+        if name in ('LOCK-frontier','TF-frontier','fetch-ModRM-limit'):expect_real_fault(expected,cold)
         g=run(exe,image,initial_RAM=owned_firmware(initial(sector,rom,9)),host_clock=clock,seconds=max(.1,min(15,due-time.monotonic())),native_guard=32000000)
         row=dict(name=name,PASS=False,expected=expected,expected_RAM_SHA256=SHA(cold),actual={k:v for k,v in g.items()if k not in('effective_RAM','scratch','screen','foreign_file')});rows.append(row);save()
         try:

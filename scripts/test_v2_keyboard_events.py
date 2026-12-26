@@ -194,7 +194,7 @@ def main():
         else:code+=bytes.fromhex('b400cd16')if waiting else b'\x90'*300
         if name=='STI-delayed-entry':code+=bytes.fromhex('fb90')
         if name=='AH00-consumes-once':code+=bytes.fromhex('b400cd16')
-        code+=b'\xf4';sector=bytearray(code.ljust(510,b'\0')+b'\x55\xaa');assert len(sector)==512
+        code+=b'\xfa\xf4';sector=bytearray(code.ljust(510,b'\0')+b'\x55\xaa');assert len(sector)==512
         if nested:
             # Public hook enables IRQ0, waits across the next256 sample, then
             # chains the actual owned BIOS09 with PUSHF/CALL FAR/IRET.
@@ -223,7 +223,7 @@ def main():
         if native_exit:regs[1]=0x11220032
         if name=='AH00-consumes-once':
             regs[0]=0xdead1e61;expected_ram[0x41a:0x41c]=b'\x20\0'
-            struct.pack_into('<H',expected_ram,0x7bfa,0x7c00+len(code)-1)
+            struct.pack_into('<H',expected_ram,0x7bfa,0x7c00+len(code)-2)
         if waiting:regs[0]=0xdead1e61;expected_ram[0x41a:0x41c]=b'\x20\0'
         if f10:regs[0]=0xdead4400;expected_ram[0x41e:0x420]=b'\x00\x44'
         if nested:
@@ -252,7 +252,8 @@ def main():
         }.get(name, 323)
         if native_exit:
             retired = 512
-        expected=literal(regs,flags=0x47 if masked and name!='STI-delayed-entry'or bad else 0x247,ip=0x7c38 if native_exit else 0xffb1 if bad else 0x7d2a if unknown_stop else 0x7c00+len(code),retired=retired)
+        if not (native_exit or bad or unknown_stop):retired+=1  # CLI before HLT
+        expected=literal(regs,flags=0x247 if native_exit or unknown_stop else 0x47,ip=0x7c38 if native_exit else 0xffb1 if bad else 0x7d2a if unknown_stop else 0x7c00+len(code),retired=retired)
         if bad:expected['segments'][1]=0xf000;expected['bases'][1]=0xf0000
         rejected_word = {'unknown-scans-then-valid': 0x8200, 'unknown-scan-ignored': 0x8100,
                          'unknown-scan-unconsumed': 0x8061}.get(name, 0)

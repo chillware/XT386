@@ -19,7 +19,7 @@ def main():
     rows=[]
     header=b"XT386 diagnostic log\r\n"
 
-    def check(label,code=b"\xf4",command=b"CASE.BIN",**options):
+    def check(label,code=b"\xfa\xf4",command=b"CASE.BIN",**options):
         boot=code.ljust(510,b"\0")+b"\x55\xaa"
         fixture=owned_removable_firmware(initial(boot,rom,18))
         options.setdefault("extra_files",{})
@@ -31,8 +31,8 @@ def main():
         (args.out/"observations.json").write_text(json.dumps(rows,indent=2))
         return result
 
-    clean=check("normal shutdown")
-    assert clean["stdout"]=="XT386 ended normally.\r\n"
+    clean=check("CLI and HLT")
+    assert clean["stdout"]=="Guest halted with interrupts disabled.\r\n"
     log=clean["diagnostic_log"]
     assert log.startswith(header+b"STATUS=0000\r\nSTOP=0001\r\n")
     assert not clean["handles"] and not clean["allocations"]

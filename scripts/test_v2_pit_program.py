@@ -32,8 +32,10 @@ def cases():
       ('overlapping-latch-retains-count',init+[('w',0x43,0),('t',2),('w',0x43,0),('r',0x40,0x34),('r',0x40,0x12)],dict(mode=2,reload=0x1234,phase=1,latched=0,latch_value=0x1234,latch_phase=0),0),
       ('unfinished-read-before-write-closed',init+[('r',0x40,0x34),('x',0x40,0x55)],dict(mode=2,reload=0x1234,read_phase=1,write_phase=0),0),
     ]
-    rows +=[(f'closed-control-{v:02x}',[('x',0x43,v)],dict(mode=3,reload=0,active=0,source_valid=0),0)for v in(0x30,0x32,0x38,0x3a,0x35,0x74,0xb4,0xc0)]
-    rows +=[(f'closed-read-{v:02x}',[('z',v)],dict(mode=3,reload=0,active=0,source_valid=0),0)for v in(0x41,0x42,0x43)]
+    rows +=[(f'closed-control-{v:02x}',[('x',0x43,v)],dict(mode=3,reload=0,active=0,source_valid=0),0)for v in(0x30,0x32,0x38,0x3a,0x35,0x74,0xc0)]
+    rows +=[(f'closed-read-{v:02x}',[('z',v)],dict(mode=3,reload=0,active=0,source_valid=0),0)for v in(0x41,0x43)]
+    rows.append(("speaker-rate-control",[("w",0x43,0xb4)],dict(mode=3,reload=0,active=0,source_valid=0),0))
+    rows.append(("speaker-reset-count",[("r",0x42,0)],dict(mode=3,reload=0,active=0,source_valid=0),0))
     return rows
 
 

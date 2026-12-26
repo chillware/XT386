@@ -10,8 +10,8 @@ from test_bios_post import initial
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--exe',type=Path,required=True);p.add_argument('--rom',type=Path,required=True);p.add_argument('--out',type=Path,required=True)
-    p.add_argument('--extent-verify',action='store_true',help='Check the raw-image extent-only verification policy')
-    p.add_argument('--batched',action='store_true',help='Use literal partial/error results at the actual batched DOS boundary')
+    p.add_argument('--extent-verify',action=argparse.BooleanOptionalAction,default=True,help='Check the raw-image extent-only verification policy')
+    p.add_argument('--batched',action=argparse.BooleanOptionalAction,default=True,help='Use literal partial/error results at the actual batched DOS boundary')
     a=p.parse_args()
     assert not a.out.exists();a.out.mkdir();exe=a.exe.read_bytes();rom=a.rom.read_bytes();cfg=b'RAM_MB=8\r\nHDD0=FIXED.IMG\r\n';disk=bytes(1048576)
     rows=[];result=dict(complete=False,binary_SHA256=hashlib.sha256(exe).hexdigest(),cases=rows,original_bound=120)
@@ -27,9 +27,8 @@ def main():
         assert g['state']==expected,(name,g['state'],expected)
         assert g['effective_RAM']==ram and g['scratch']==bytes(8388608)and g['screen']==cold[0xb8000:0xbc000],name
         assert g['extra_files']=={'XT386.CFG':cfg,'FIXED.IMG':wanted_disk},name
-        # A returned emulator stop uses outer product status2;loader failure
-        # status1 is a different boundary. The native error stays separately5/etc.
-        assert g['native_completed']and g['exit_code']==(2 if native_error else 0)and g['native_error']==native_error and g['stop']==(3 if native_error else 1)
+        # Host errors return DOS status 1 and preserve the native error.
+        assert g['native_completed']and g['exit_code']==(1 if native_error else 0)and g['native_error']==native_error and g['stop']==(3 if native_error else 1)
         assert not g['handles']and not g['allocations']and not g['scratch_exists']and g['INT24_restored']and g['input_unchanged']
         assert g['pending']==g['ISR']==g['shadow']==0 and len(g['file_failures'])==int(fault is not None and not unreached_read)
         if unreached_read:assert g['file_io']['FIXED.IMG']['read']==0

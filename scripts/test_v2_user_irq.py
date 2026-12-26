@@ -68,7 +68,7 @@ def main():
             enter +=[f'mov {n},{v}'for n,v in zip(('eax','ecx','edx','ebx','esp','ebp','esi','edi'),regs)]+['again: dec ecx','jnz again','push dword 3002h','popfd']
             gdt_limit=0x247 if a0 else 55
             idt_limit=0x3f if kind=='IDT-limit'else 0x4f if kind=='keyboard'else 0x47
-            text='cpu 386\nbits 16\norg 7c00h\n'+'\n'.join(prep)+f'\ntimes 130h-($-$$)db 0\nbits {cs}\nentry:\n'+'\n'.join(enter)+'\ntested: iretd\nhandler: mov al,20h\nout 20h,al\n'+('iretd'if kind=='return'else'hlt')+'\nfinish:\ntimes 1a0h-($-$$)db 0\ndw '+str(gdt_limit)+'\ndd 7dc0h\ndw '+str(idt_limit)+'\ndd 9000h\ndb "USERIRQ1"\ndw tested,finish,handler\ntimes 1c0h-($-$$)db 0\ndb '+','.join(str(v)for v in gdt)+'\ntimes 510-($-$$)db 0\ndw 0aa55h\n'
+            text='cpu 386\nbits 16\norg 7c00h\n'+'\n'.join(prep)+f'\ntimes 130h-($-$$)db 0\nbits {cs}\nentry:\n'+'\n'.join(enter)+'\ntested: iretd\nhandler: mov al,20h\nout 20h,al\n'+('iretd'if kind=='return'else'cli\nhlt'if kind=='trap'else'hlt')+'\nfinish:\ntimes 1a0h-($-$$)db 0\ndw '+str(gdt_limit)+'\ndd 7dc0h\ndw '+str(idt_limit)+'\ndd 9000h\ndb "USERIRQ1"\ndw tested,finish,handler\ntimes 1c0h-($-$$)db 0\ndb '+','.join(str(v)for v in gdt)+'\ntimes 510-($-$$)db 0\ndw 0aa55h\n'
             if rf_return:text=text.replace('out 20h,al\niretd','out 20h,al\nmov word [ss:9040h],finish\niretd').replace('finish:\n','finish: hlt\n')
             src=a.out/(name+'.asm');dst=a.out/(name+'.sector');src.write_text(text,encoding='utf-8')
             with dst.with_suffix('.stdout').open('xb')as out,dst.with_suffix('.stderr').open('xb')as err:
@@ -84,7 +84,7 @@ def main():
             if a0:expected[0x7dd5]=0x92
             failed=kind not in('interrupt','trap','cross-frame','return','keyboard')
             before=len(prep)+len(enter)+4398;regs[0]=0xaabbcc20;regs[1]=0;regs[4]=(kernelSP&0xffff0000)|(effectiveSP&65535)if ss==16 else effectiveSP
-            want=literal(regs,flags=0x246 if kind=='trap'else 0x46,ip=end,retired=before+4)
+            want=literal(regs,flags=0x46,ip=end,retired=before+4+(kind=='trap'))
             want.update(CPL=0,cr0=0x80000011 if pg else 0x11,cr3=0xc000 if pg else 0,segments=[0x33,8,0x10,0,0,0],bases=[0x4000,0,0,0,0,0],limits=[65535,65535,0x1ffff if ss==32 else 65535,0,0,0],access=[0xf3,0x9b,0x93,0,0,0],attributes=[1,0x41 if cs==32 else 1,0x41 if ss==32 else 1,0,0,0],tables=[[gdt_limit,0x7dc0],[idt_limit,0x9000]])
             if a.flat_kernel:want['limits'][1]=0xffffffff;want['attributes'][1]=0xc1
             if failed:
@@ -158,7 +158,7 @@ def main():
                 if rf_return:
                     row.update(saved_IRQ_frame=bytes(saved_IRQ_frame).hex(),first_user_return_flags=user_return);save()
                     assert bytes(saved_IRQ_frame)==struct.pack('<5I',*ret)and user_return==[0x10246]
-            assert g['native_completed']and g['stop']==(3 if provider else 4 if failed else 2 if kind=='return'and not rf_return else 1)and g['exit_code']==(2 if failed or kind=='return'and not rf_return else 0)and (provider or not g['native_error'])and g['pending']==int(failed)and not g['ISR']and not g['shadow']
+            assert g['native_completed']and g['stop']==(3 if provider else 4 if failed else 5 if kind=='return'and not rf_return else 1)and g['exit_code']==(1 if provider else 2 if failed or kind=='return'and not rf_return else 0)and (provider or not g['native_error'])and g['pending']==int(failed)and not g['ISR']and not g['shadow']
             assert not g['handles']and not g['allocations']and not g['scratch_exists']and g['INT24_restored']and g['INT09_restored']
             row['complete']=True;save();print('PASS',name,flush=True)
         assert r['cases'];r['complete']=True

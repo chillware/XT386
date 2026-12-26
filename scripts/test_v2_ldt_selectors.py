@@ -121,7 +121,7 @@ def main():
             save();assert g['state']==want,(name,g['state'],want)
             assert g['effective_RAM']==expected,(name,'fullRAM',[(hex(i),x,y)for i,(x,y)in enumerate(zip(g['effective_RAM'],expected))if x!=y][:16])
             assert g['system']==dict(TR=[0]*6,LDTR=[0]*6 if kind=='absent-LDT'else[ldtr_selector,table,lim,0x82,ldt_flags,1])
-            assert g['native_completed']and g['stop']==(3 if provider else 5 if fault else 1)and g['exit_code']==(2 if provider or fault else 0)
+            assert g['native_completed']and g['stop']==(3 if provider else 2 if kind=='not-present' else 5 if fault else 1)and g['exit_code']==(1 if provider else 2 if fault else 0)
             if fault:
                 vector=12 if kind=='not-present'and seg=='ss'else 11 if kind=='not-present'else 13
                 assert g['protected_diagnostic']==dict(vector=vector,error=selector&0xfffc,reason=0)
@@ -129,8 +129,8 @@ def main():
                 row['provider_failures']=g['provider_failures'];save();assert len(g['provider_failures'])==1 and all(g['provider_failures'][0][k]==v for k,v in dict(operation='read',position=0x3000,actual_partial_bytes=10,error=fail['error']).items())
                 assert g['native_error']==(5 if kind.endswith('error')else 0xff01)
                 backing=bytearray(8388608)
-                for page in(2,3,4,7):backing[page*4096:(page+1)*4096]=expected[page*4096:(page+1)*4096]
-                assert g['scratch']==backing,'Exact completed spills;dirtypage5 remains resident and visible in effectiveRAM'
+                for page in(2,3,4,5):backing[page*4096:(page+1)*4096]=expected[page*4096:(page+1)*4096]
+                assert g['scratch']==backing,'Exact completed spills;dirty page 7 remains resident and visible in effectiveRAM'
             else:assert g['scratch']==bytes(8388608)
             assert not g['pending']and not g['ISR']and not g['shadow']and not g['handles']and not g['allocations']and not g['scratch_exists']and g['INT24_restored']and g['INT09_restored']
             row['complete']=True;save();print('PASS',name,flush=True)

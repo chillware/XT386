@@ -64,12 +64,16 @@ def fixture(name,cfg,build,out):
         c.update(gate=0xee,after='cd0e',handler=['cmp word [ss:esp],8','jae finished','push eax',f'mov dword [ss:{slot}],{value}','mov eax,cr3','mov cr3,eax','pop eax','add sp,4','iretd','finished: hlt'])
         if not c.get('partial'):
             c['prep_extra']=['mov ax,3400h','mov es,ax','mov word [es:0],0beefh','xor ax,ax','mov es,ax'];seed[0x34000]=bytes.fromhex('efbe')
+    if name=='trap-IF':c['handler']=['cli','hlt']
     item=make('PF-'+name,build,out,literal,**c)
     n,code,e,changes,extra,m=item
     if c.get('fault'):
         e['cr2']=c.get('secondary_cr2',fault)
         return item,dict(vector=c['vector'],error=error,CR2=fault,secondary=c['secondary'],delivery_fault=True,qualification='Detected secondary entry fault;no invented nested/DF delivery. Secondary PF overwrites CR2.')
-    e['retired']-=1
+    if name=='trap-IF':
+        e['EFLAGS'] &= ~0x200
+        e['EIP']+=1
+    else:e['retired']-=1
     e['retired']+=c.get('delay_retirements',0)
     sp=c.get('sp',0x7000);start=(sp-40)&(0xffffffff if c.get('ss32')else 65535)
     e['registers'][4]=start if c.get('ss32')else (sp&0xffff0000)|start

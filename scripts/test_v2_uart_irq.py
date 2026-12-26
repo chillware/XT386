@@ -30,7 +30,7 @@ def vm_cases(a,rows,save):
              'mov dx,3f9h','mov al,0','out dx,al','mov dx,7788h',
              'mov al,20h','out 20h,al','pop eax','iretd']
     configs=[('entry',{}),('PG-roundtrip',dict(pg=True,roundtrip=True,handler=handler)),
-             ('gate-NP',dict(gate=0x0e,fault=True,stop=4,diag=(11,0x63,0)))]
+             ('gate-NP',dict(gate=0x0e,fault=True,stop=5,diag=(11,0x63,0)))]
     for name,settings in configs:
         config=dict(vector=12,gate=0x8e,flags=0x23202,insn='90',prep_extra=prep)|settings
         item=make('UART-'+name,build,a.out,literal,**config)
@@ -48,7 +48,7 @@ def vm_cases(a,rows,save):
         abi=ColdLinkABI(a.exe.read_bytes(),a.exe.with_name('native.map').read_text(),True)
         g=run(a.exe.read_bytes(),raw+bytes(1474560-512),initial_RAM=cold,host_clock=lambda:0,
               extra_files={'XT386.CFG':cfg},seconds=20,native_guard=16000000,observer=abi.observe)
-        expected_stop=4 if settings.get('fault')else 5 if settings.get('roundtrip')else 1
+        expected_stop=1 if name=='entry' else 5
         row=dict(name='VM-'+name,PASS=False,expected=want,actual=g['state'],report=g['report'],PIC=g['PIC8259'],protected_diagnostic=g['protected_diagnostic'],native_completed=g['native_completed'],exit_code=g['exit_code'],expected_stop=expected_stop,stop=g['stop']);rows.append(row);save()
         for k in ('effective_RAM','scratch','screen'):
             if g[k]is not None:(a.out/('VM-'+name+'-'+k+'.gz')).write_bytes(gzip.compress(g[k],mtime=0))

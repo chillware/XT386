@@ -234,11 +234,11 @@ def main():
                 row['complete']=True;save();print('PASS IRETD and CLI' if split else 'PASS word return',name,flush=True);continue
             vector=12 if kind=='old-span'else 11 if kind in('CS-NP','SS-NP','SS-before-IP')else 13
             error=0 if kind in('old-span','null-CS','null-SS','IP-limit')else(csel&0xfffc if kind.startswith('CS-')else ssel&0xfffc)
-            if not provider:assert g['protected_diagnostic']==dict(vector=vector,error=error,reason=0)if fault else g['protected_diagnostic']==dict(vector=65535,error=0,reason=52)
+            if not provider:assert g['protected_diagnostic']==dict(vector=vector,error=error,reason=0)if fault else g['protected_diagnostic']==dict(vector=13,error=0,reason=0)
             else:
                 row['provider_failures']=g['provider_failures'];save();assert len(g['provider_failures'])==1 and all(g['provider_failures'][0][k]==v for k,v in dict(operation='read',position=0x5000,actual_partial_bytes=10,error=fail['error']).items())
                 assert g['native_error']==(5 if kind.endswith('error')else 0xff01)
-            assert g['native_completed']and g['stop']==(3 if provider else 5 if fault else 2)and g['exit_code']==2
+            assert g['native_completed']and g['stop']==(3 if provider else 2 if fault and vector in (11,12) else 5)and g['exit_code']==(1 if provider else 2)
             assert g['pending']==(1 if kind=='pending'else 0)and not g['ISR']and not g['shadow']and not g['handles']and not g['allocations']and not g['scratch_exists']and g['INT24_restored']and g['INT09_restored']
             row['complete']=True;save();print('PASS',name,flush=True)
         assert r['cases'],'No selected case';r['complete']=True

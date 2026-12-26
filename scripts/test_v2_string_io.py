@@ -4,7 +4,7 @@ START=time.monotonic()
 import argparse,json,struct,subprocess,hashlib,gzip
 from pathlib import Path
 from common import ROOT
-from test_v2_core import literal
+from test_v2_core import expect_real_fault,literal
 from test_bios_post import initial
 from test_v2_floppy_media import owned_removable_firmware
 from v2_harness import run
@@ -74,6 +74,7 @@ def main():
             assert time.monotonic()-START<180
             name,raw,want,changes,want_bus,mask=make(c,build,a.out);cold=owned_removable_firmware(initial(raw,a.rom.read_bytes(),18));ram=bytearray(cold)
             for at,v in changes.items():ram[at:at+len(v)]=v
+            if not c['pm'] and (c.get('fault') or c.get('partial_limit')):expect_real_fault(want,ram)
             bus=[]
             def read(port,size):assert size==1;v=0x11+port-0x3d0;bus.append(('in',port,v));return v
             def write(port,size,value):assert size==1;bus.append(('out',port,value))
@@ -92,15 +93,15 @@ def main():
             for pg in(False,True):
                 for vm in(0x20002,0x23002):
                     body=['mov dx,21h','mov ecx,2','mov edi,1000h','rep insb'];regs=BASE.copy();regs[1]=0;regs[2]=(regs[2]&0xffff0000)|0x21;regs[7]=0x1002
-                    item=vm_make(f'string-INS-{pg}-{vm:X}',body,regs,vm,literal,build,a.out,pg=pg,vm_flags=vm,tss=True,port=0x21,touches=(((1,True),(16,False))if pg else()),terminal='db 0fh,0ach,0c0h,1')
-                    name,code,want,changes,extra,meta=item;raw=bytes.fromhex(code);sector=raw+bytes(510-len(raw))+b'\x55\xaa';want['EIP']=0x500+len(bytes.fromhex(meta['payload']))-4
+                    item=vm_make(f'string-INS-{pg}-{vm:X}',body,regs,vm,literal,build,a.out,pg=pg,vm_flags=vm,tss=True,port=0x21,touches=(((1,True),(16,False))if pg else()),terminal='db 0fh,0bh')
+                    name,code,want,changes,extra,meta=item;raw=bytes.fromhex(code);sector=raw+bytes(510-len(raw))+b'\x55\xaa';want['EIP']=0x500+len(bytes.fromhex(meta['payload']))-2
                     changes[0x31000 if pg else 0x1000]=bytes(2)
                     cold=owned_removable_firmware(initial(sector,a.rom.read_bytes(),18));ram=bytearray(cold)
                     for at,value in changes.items():ram[at:at+len(value)]=value
                     g=run(a.exe.read_bytes(),sector+bytes(1474560-512),initial_RAM=cold,host_clock=lambda:0,seconds=10,native_guard=10000000)
                     row=dict(name=name,PASS=False,actual=g['state'],expected=want,RAM_equal=g['effective_RAM']==ram,report=g['report']);rows.append(row);save()
                     assert g['state']==want and row['RAM_equal'],(name,'CPU/RAM',want,g['state'])
-                    assert g['native_completed']and g['stop']==2 and not g['handles']and not g['allocations']and not g['scratch_exists']and g['input_unchanged']
+                    assert g['native_completed']and g['stop']==5 and g['protected_diagnostic']['vector']==6 and not g['handles']and not g['allocations']and not g['scratch_exists']and g['input_unchanged']
                     row['PASS']=True;save()
                 # Deny the LAST byte of a dword VGA transfer before any input.
                 body=['mov dx,3d0h','mov ecx,2','mov edi,1000h'];regs=BASE.copy();regs[1]=2;regs[2]=(regs[2]&0xffff0000)|0x3d0;regs[7]=0x1000

@@ -60,7 +60,7 @@ def main():
             entry=['mov ax,10h','mov ss,ax','mov ds,ax','mov es,ax']+[f'mov {n},{v}'for n,v in zip(('eax','ecx','edx','ebx','esp','ebp','esi','edi'),regs)]+['push dword 2','popfd','mov cx,400']
             if fault=='PTE-NP':entry[-1:-1]=['mov dword [0a05ch],0','mov eax,9000h','mov cr3,eax',f'mov eax,{regs[0]}']
             if provider:entry[-1:-1]=[f'mov byte [{at}],5ah'for at in(0x20000,0x21000,0x22000,0x23000)]
-            body=['again:loop again','sti','nop','stop:hlt','done:']
+            body=['again:loop again','sti','nop','stop:cli','hlt','done:']
             handler=['inc dword [2000h]','push eax','mov al,20h','out 20h,al','pop eax','iretd'if gate==32 else'iretw']
             if a.uart:handler[2:2]=['mov dx,3f9h','mov al,0','out dx,al','mov dx,7788h']
             if a.no_eoi:handler=[handler[0],handler[-1]]
@@ -93,8 +93,8 @@ def main():
             else:
                 ram[pointer-width*3:pointer]=frame
                 if not a.no_eoi:ram[pointer-width*3-4:pointer-width*3]=struct.pack('<I',regs[0])
-            want=literal(regs,0x202,end,len(before)+len(entry)+400+3+len(handler)+pgextra)
-            if bad:want.update(EIP=stop,retired=len(before)+len(entry)+400+2+pgextra)
+            want=literal(regs,2,end,len(before)+len(entry)+400+4+len(handler)+pgextra)
+            if bad:want.update(EFLAGS=0x202,EIP=stop,retired=len(before)+len(entry)+400+2+pgextra)
             want.update(segments=[0x10,8,0x10,0x10,0,0],bases=[0]*6,limits=[0xffffffff if big else 65535,0xffffffff if bits==32 else 65535,0xffffffff if big else 65535,0xffffffff if big else 65535,65535,65535],access=[0x93,0x9b,0x93,0x93,0x93,0x93],attributes=[0xc1 if big else 1,0xc1 if bits==32 else 1,0xc1 if big else 1,0xc1 if big else 1,1,1],tables=[[0x1f,0x7d50],[limit,0x6000]],cr0=0x11)
             calls=[0]
             def clock():calls[0]+=1;return 0 if a.uart else int(calls[0]>=3)
@@ -132,7 +132,7 @@ def main():
                 want_diag={'PTE-NP':(65535,0)if a.closed_pagefault else(14,2),'IDTlimit':(13,0x283),'NP':(11,0x283),'invalid-type':(13,0x283),'null-CS':(13,0),'data-CS':(13,0x18),'NP-CS':(11,0x18),'DPL-CS':(13,0x18),'target-limit':(13,0)}.get(fault,(65535,0))
                 if a.uart and want_diag[1]==0x283:want_diag=(want_diag[0],0x2a3)
                 assert (g['protected_diagnostic']['vector'],g['protected_diagnostic']['error'])==want_diag,(fault,g['protected_diagnostic'])
-            assert g['native_completed']and g['exit_code']==(2 if bad else 0)and g['stop']==(3 if provider else 4 if bad else 1) and not g['handles']and not g['allocations']and not g['scratch_exists']and g['INT24_restored']and g['INT09_restored']and g['input_unchanged']
+            assert g['native_completed']and g['exit_code']==(1 if provider else 2 if bad else 0)and g['stop']==(3 if provider else 4 if bad else 1) and not g['handles']and not g['allocations']and not g['scratch_exists']and g['INT24_restored']and g['INT09_restored']and g['input_unchanged']
             row['PASS']=True;save()
         d['complete']=True;d['closed_nonpresent_scope']=a.closed_pagefault;print('PASS',len(d['cases']),'literal protected IRQ/handler/EOI/IRET fullCPU/fullRAM controls')
     except BaseException as e:d['error']=repr(e);raise

@@ -175,10 +175,16 @@ def main():
                            kind,('db 66h\n'if prefix else'')+'in al,dx')
             text='bits16\norg 7c00h\n'+'\n'.join(prep)+'\ntimes 100h-($-$$) db 0\nbits '+str(bits)+'\nentry:\n'+'\n'.join(before)+'\nio_site:\n'+operation+'\nhlt\nfinish:\ntimes 180h-($-$$) db 0\ndw 17h\ndd 7da0h\ndb "QIOPM001"\ndw io_site,finish\ntimes 1a0h-($-$$) db 0\ndq 0\ndb 0ffh,0ffh,0,0,0,09ah,'+('40h'if bits==32 else'0')+',0\ndb 0ffh,0ffh,0,0,0,092h,0,0\ntimes 510-($-$$) db 0\ndw 0aa55h\n'
             text=text.replace('bits16','bits 16');src=a.out/(name+'.asm');dest=a.out/(name+'.sector');src.write_text(text,encoding='utf-8');build(src,dest);sector=dest.read_bytes();tag=sector.index(b'QIOPM001');site,end=struct.unpack_from('<2H',sector,tag+8)
-            success=kind in('read','immediatePIC','word-read','command-roundtrip')or(
+            # Unclaimed ISA slots return all ones and ignore output.
+            empty = port >= 0x100 and not 0x3b0 <= port <= 0x3df and kind in ('neighbor','alias','wide','wide-out','write','closed-write','dword-read')
+            success=empty or kind in('read','immediatePIC','word-read','command-roundtrip')or(
                 (a.empty_inport or a.empty_pos or a.empty_opl or a.empty_3com or (a.empty_hp and a.after_8390))and kind=='write')
             eax={'read':0xaabbccff,'immediatePIC':0xaabbcc00,'word-read':0xaabbffff,
                  'command-roundtrip':0xaabbccff}.get(kind,0xaabbccdd)
+            if empty:
+                if kind in ('neighbor','alias'):eax=0xaabbccff
+                if kind=='wide':eax=0xaabbffff
+                if kind=='dword-read':eax=0xffffffff
             regs=[eax,0x55667788,0x99aa0000|port,0x11223344,0x7000,0,0,0]
             completion=4 if kind=='command-roundtrip' else 2 if success else 0
             want=literal(regs,flags=0x8d7,ip=end if success else site,retired=len(prep)+len(before)+completion);want.update(segments=[0x10,8,0x10,0x10,0,0],tables=[[23,0x7da0],[1023,0]],cr0=0x80000011 if pg else 0x11,cr3=0x9000 if pg else 0)

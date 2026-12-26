@@ -16,7 +16,7 @@ from test_v2_floppy_media import owned_removable_firmware
 H=lambda b:hashlib.sha256(b).hexdigest()
 
 
-def make(out,opcode,*,mode='real',gate32=True,code32=False,trap=False,valid_stop=False,entry_fault=None,high_ip=False,ss32=False,new_code=False):
+def make(out,opcode,*,mode='real',gate32=True,code32=False,trap=False,valid_stop=False,valid_run=False,entry_fault=None,high_ip=False,ss32=False,new_code=False):
     pm=mode=='protected';slot=4 if pm and gate32 else 2
     saved_flags=0x10002 if slot==4 else 2
     initial_sp=0x17000 if ss32 else 0x7000
@@ -92,6 +92,10 @@ def make(out,opcode,*,mode='real',gate32=True,code32=False,trap=False,valid_stop
         else:
             e=literal([0,0,0,0,0x7000,0,0,0],ip=fault,retired=len(prep))
             changes={0x18:struct.pack('<HH',target,0)}
+    if valid_run:
+        # The valid opcode retires, then MOV and HLT run without a #UD frame.
+        e=literal([0xbeef,0,0,0,0x7000,0,0,0],ip=target,retired=len(prep)+3)
+        changes={0x18:struct.pack('<HH',target,0)}
     if entry_fault:
         e.update(registers=[0,0,0,0,0x7000,0,0,0],EIP=fault,EFLAGS=2,retired=len(prep)+len(entry))
         changes={at:v for at,v in changes.items()if at==0x8030 or at in(gdt+13,gdt+21)}
@@ -138,7 +142,9 @@ def main():
     # invalid memory ModRM from the following MOV,so it is now covered by the
     # explicit MOV-DR fault literals. MOV TR remains valid but unimplemented.
     # Old 0F21 stop records are retained,not retroactively relabelled.
-    configs +=[dict(opcode=bytes.fromhex(x),valid_stop=True)for x in('0f90','0fac','0f24','0fb4','82','d6','f1','0f07','0f10')]
+    configs +=[dict(opcode=bytes.fromhex(x),valid_stop=True)for x in('0f24','82','d6','f1','0f07','0f10')]
+    # Complete SETO, SHRD (zero count) and LFS encodings now execute.
+    configs +=[dict(opcode=bytes.fromhex(x),valid_run=True) for x in ('0f90c0','0facc000','0fb4060050')]
     if a.arpl:
         configs=[dict(opcode=bytes.fromhex(x))for x in('63c0','6338','666338','676338','6466f36338')]
         configs +=[dict(opcode=bytes.fromhex(x),mode='protected',code32=c,valid_stop=True)for c in(False,True)for x in('63c0','6338')]

@@ -26,7 +26,7 @@ H=lambda b:hashlib.sha256(b).hexdigest()
 def main():
     p=argparse.ArgumentParser()
     for n in ('exe','rom','out'):p.add_argument('--'+n,type=Path,required=True)
-    p.add_argument('--expect-fast',action='store_true')
+    p.add_argument('--expect-fast',action=argparse.BooleanOptionalAction,default=True)
     p.add_argument('--branches',action='store_true',help='Only the independent word Jcc/JMP/LOOP VM programs,with and without paging')
     p.add_argument('--strings',action='store_true',help='Only literal VM REP string width/direction/paging equations')
     p.add_argument('--protected-strings',action='store_true',help='Use CPL0 CS16/SS16 instead of VM for the string equations')
@@ -274,7 +274,8 @@ def main():
             if a.expect_return_fast:assert len(return_seen)==3,(name,return_seen)
             if a.expect_pointer_fast:assert len(pointer_seen)==1,(name,pointer_seen)
             if a.expect_far_fast:assert len(far_seen)==(2 if a.word_far_jumps else 3),(name,far_seen)
-            assert g['native_completed']and g['exit_code']==2 and g['stop']==meta['stop']
+            assert g['native_completed']and g['exit_code']==2 and g['stop']==5
+            assert g['protected_diagnostic']==dict(vector=6,error=0,reason=0)
             assert g['pending']==g['ISR']==g['shadow']==0
             assert not g['handles']and not g['allocations']and not g['scratch_exists']and g['INT24_restored']and g['input_unchanged']
         assert time.monotonic()<due,'Original VM control completion bound'

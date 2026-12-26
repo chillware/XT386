@@ -112,10 +112,10 @@ def make(c,build,out):
     if kind.startswith('ENTER'):
         level=int(kind[5:]);body=[prefix+f'enter 24,{level}',prefix+'leave'];value=None
     if kind=='IRETD-RF':
-        body=['push dword 10002h','push dword 8','push dword after_iret','iretd','after_iret: pushfd','pop ebx'];value=0x10002
+        body=['push dword 10002h','push dword 8','push dword after_iret','iretd','after_iret: pushfd','pop ebx'];value=2  # PUSHFD clears RF in the saved image.
     gate=kind.startswith('INT-')
     if gate:
-        body=['sti','int 20h'];flags=0x202;value=0x202 if kind=='INT-trap'else 2
+        body=['sti','int 20h'];flags=2;value=0x202 if kind=='INT-trap'else 2
         tail='handler: '+('pushfd\npop ebx\niretd\n'if width==4 else'pushfw\npop bx\niretw\n');extra_ret=3
     if repeat!=1:
         assert bits==32 and width==4 and kind in('immediate','signed-immediate','register','old-ESP','near-call','near-cleanup')
@@ -136,7 +136,7 @@ def make(c,build,out):
     if kind.startswith('ENTER'):registers[5]=frame_bp
     entry=['mov ax,10h','mov ss,ax','mov ds,ax','mov es,ax']+[f'mov {r},{v}'for r,v in zip(('eax','ecx','edx','ebx','esp','ebp','esi','edi'),registers)]
     if c.get('provider'):entry.insert(4,'mov word [4000h],1357h')
-    text='cpu 386\nbits 16\norg 7c00h\n'+'\n'.join(prep)+f'\nbits {bits}\nentry:\n'+'\n'.join(entry)+'\ntested:\n'+'\n'.join(body)+'\nreturn_here:\nhlt\nafter_hlt:\n'
+    text='cpu 386\nbits 16\norg 7c00h\n'+'\n'.join(prep)+f'\nbits {bits}\nentry:\n'+'\n'.join(entry)+'\ntested:\n'+'\n'.join(body)+'\nreturn_here:\n'+('cli\n' if gate else '')+'hlt\nafter_hlt:\n'
     if kind=='near-call':text+='callee: mov ebx,0beefh\n'+('o32 ret'if bits==16 else'ret')+'\n'
     text+=tail
     extra=kind=='POPSS-to16'
@@ -161,7 +161,7 @@ def make(c,build,out):
     if 'cleanup'in c:name+=f'-cleanup{cleanup}'
     source_file=out/(name+'.asm');binary=out/(name+'.sector');source_file.write_text(text);build(source_file,binary)
     raw=binary.read_bytes();tested,retip,end,gdt=struct.unpack_from('<4H',raw,raw.index(b'SS32CASE')+8)
-    retired=len(prep)+len(entry)+len(body)+1+extra_ret
+    retired=len(prep)+len(entry)+len(body)+1+extra_ret+int(gate)
     if kind=='near-call':value=retip;registers[3]=0xbeef;retired+=2*repeat
     elif kind=='pop-ESP-alias':registers[4]=value if width==4 else((sp+width)&0xffff0000)|value
     elif kind in('POPSS-to16','pop-memory-ESP'):registers[4]=(sp+width)&0xffffffff
@@ -180,7 +180,7 @@ def make(c,build,out):
     changes={gdt+13:b'\x9b',gdt+21:b'\x93'}
     if seed is not None:changes[sp]=int(seed).to_bytes(width,'little')
     if kind=='IRETD-RF':
-        changes[sp-12]=struct.pack('<III',struct.unpack_from('<H',raw,raw.index(b'RFCASE01')+8)[0],8,0x10002)
+        changes[sp-12]=struct.pack('<III',struct.unpack_from('<H',raw,raw.index(b'RFCASE01')+8)[0],8,2)
     elif gate:
         changes[sp-3*width]=retip.to_bytes(width,'little')+(8).to_bytes(width,'little')+(0x202).to_bytes(width,'little')
         changes[sp-4*width]=value.to_bytes(width,'little')
@@ -311,7 +311,7 @@ def main():
             (a.out/(name+'-RAM.gz')).write_bytes(gzip.compress(g['effective_RAM'],mtime=0))
             assert g['state']==want,(name,want,g['state'])
             assert row['RAM_equal'],(name,'full8MiB physicalRAM')
-            assert g['native_completed']and g['stop']==(3 if config.get('provider')else 5 if config.get('fault')else 1)and g['pending']==int(config.get('pending',False))and not g['ISR']
+            assert g['native_completed']and g['stop']==(3 if config.get('provider')else (5 if config['kind'].startswith('INT-') else 2) if config.get('fault')else 1)and g['pending']==int(config.get('pending',False))and not g['ISR']
             if config.get('pending'):assert offered and 'IRQCOUNT=00000000'in g['report']
             if config.get('provider'):
                 row['provider_failures']=g['provider_failures'];save()

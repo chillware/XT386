@@ -14,7 +14,7 @@ SHA=lambda b:hashlib.sha256(b).hexdigest()
 def main():
     p=argparse.ArgumentParser();p.add_argument('--out',type=Path,required=True);a=p.parse_args()
     a.out.mkdir(parents=True,exist_ok=False)
-    inputs=[ROOT/'src/v2/provider.inc',ROOT/'src/v2/lazy.inc',Path(__file__)]
+    inputs=[ROOT/'src/v2/provider.inc',ROOT/'src/v2/lazy.inc',ROOT/'src/v2/memory.inc',Path(__file__)]
     pins={str(p):SHA(p.read_bytes())for p in inputs}
     for p in inputs:(a.out/p.name).write_bytes(p.read_bytes())
     source='''cpu 8086
@@ -23,6 +23,12 @@ org 100h
 returned: hlt
 %include "src/v2/provider.inc"
 %include "src/v2/lazy.inc"
+%include "src/v2/memory.inc"
+section .bss
+v2_direct_frame resw 1
+v2_direct_safe_end resw 1
+v2_buffer_safe_end resw 1
+v2_fetch_window resb 15
 section .text
 v2_initial_page:
 inc word [init_calls]

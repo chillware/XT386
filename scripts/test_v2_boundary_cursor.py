@@ -10,7 +10,7 @@ import argparse,gzip,hashlib,json,struct
 from pathlib import Path
 from common import ROOT
 from test_bios_post import initial
-from test_v2_core import literal,architecture
+from test_v2_core import expect_real_fault,literal,architecture
 from test_v2_floppy_media import owned_removable_firmware
 from v2_harness import run
 
@@ -363,6 +363,7 @@ def main():
             sector=code.ljust(510,b'\0')+b'\x55\xaa'
             cold=owned_removable_firmware(initial(sector,rom,9));ram=bytearray(cold)
             for at,value in changes.items():ram[at:at+len(value)]=value
+            if stop==2:expect_real_fault(want,ram)
             fast_frames=[];carry_observations=[];hooked=[False]
             def observe(u,pc,size,unused):
                 if hooked[0]:return

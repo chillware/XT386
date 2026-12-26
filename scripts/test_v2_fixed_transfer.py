@@ -10,7 +10,7 @@ from test_v2_floppy_media import owned_removable_firmware as owned_firmware
 from test_bios_post import initial
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument('--exe',type=Path,required=True);p.add_argument('--rom',type=Path,required=True);p.add_argument('--out',type=Path,required=True);p.add_argument('--case',choices=('roundtrip','cross-page','read128','code-alias','native'),default='roundtrip');p.add_argument('--pending',action='store_true');p.add_argument('--batched',action='store_true');a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument('--exe',type=Path,required=True);p.add_argument('--rom',type=Path,required=True);p.add_argument('--out',type=Path,required=True);p.add_argument('--case',choices=('roundtrip','cross-page','read128','code-alias','native'),default='roundtrip');p.add_argument('--pending',action='store_true');p.add_argument('--batched',action=argparse.BooleanOptionalAction,default=True);a=p.parse_args()
     assert not a.out.exists();a.out.mkdir();exe=a.exe.read_bytes();rom=a.rom.read_bytes()
     # Three sectors starting at C0/H0/S31 cross a head boundary. The verify
     # ignores ES:BX,while read/write retain the complete segment-range check.

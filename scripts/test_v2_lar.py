@@ -13,13 +13,13 @@ from v2_harness import run
 def main():
     p=argparse.ArgumentParser()
     p.add_argument('--operation',choices=('lar','lsl'),default='lar')
-    p.add_argument('--gate-query-admitted',action='store_true',help='Original LAR6/7/E/F admission;old gate-frontier oracle remains available for old builds')
+    p.add_argument('--gate-query-admitted',action=argparse.BooleanOptionalAction,default=True,help='Original LAR6/7/E/F admission;old gate-frontier oracle remains available for old builds')
     p.add_argument('--legacy-lar-zero-limit', action='store_true',
                    help='Expect the historical zero limit nibble on a pre-581 build')
     p.add_argument('--firmware-debug-vector', action='store_true',
                    help='Expect the owned INT 68h vector in fixtures that touch page zero')
-    p.add_argument('--checked-source-page-fault', action='store_true',
-                   help='Expect nested #PF on the absent vector-14 gate page after an absent selector source')
+    p.add_argument('--checked-source-page-fault', action=argparse.BooleanOptionalAction,default=True,
+                   help='Expect nested #PF and the final #DF gate lookup on the absent IDT page')
     for n in('exe','rom','out'):p.add_argument('--'+n,type=Path,required=True)
     p.add_argument('--only');p.add_argument('--modes-only',action='store_true');p.add_argument('--edges-only',action='store_true');p.add_argument('--provider-only',action='store_true');p.add_argument('--ldts-only',action='store_true');p.add_argument('--extras-only',action='store_true');a=p.parse_args();a.out.mkdir(exist_ok=False)
     H=lambda b:hashlib.sha256(b).hexdigest()
@@ -143,7 +143,7 @@ def main():
             want.update(cr0=0x80000011 if pg else 0x11,cr3=0x9000 if pg else 0,segments=[16,8,16,16,0,0],limits=[0xffffffff,0xffffffff if bits==32 else 65535,0xffffffff,0xffffffff,65535,65535],attributes=[0xc1,0xc1 if bits==32 else 1,0xc1,0xc1,1,1],tables=[[len(gdt)-1,table],[1023,0]])
             nested_page_fault = absent and a.checked_source_page_fault
             if nested_page_fault:
-                want['cr2'] = 14 * 8  # IDT base is zero and its page is absent
+                want['cr2'] = 8 * 8  # The IDT page is absent even for the final #DF gate.
             if kind.endswith('limit'):
                 for i in(0,2,3):want['limits'][i]=0x2000;want['attributes'][i]=0x41
             expected=bytearray(cold);expected[table+13]=0x9b;expected[table+21]=0x93;expected[sp-4:sp]=struct.pack('<I',start_flags)
@@ -170,7 +170,7 @@ def main():
                 assert g['native_error']==(5 if kind=='provider-error'else 0xff01)
                 for page in(2,3,4):assert g['scratch'][page*4096:(page+1)*4096]==expected[page*4096:(page+1)*4096],('completed prior spill',page)
             else:assert g['scratch']==bytes(8388608)
-            assert g['native_completed']and g['stop']==(3 if provider else 5 if fault or nested_page_fault else 2 if closed or absent else 1)and g['exit_code']==(2 if closed or fault or absent or provider else 0)
+            assert g['native_completed']and g['stop']==(3 if provider else 2 if kind=='SS-limit' else 5 if fault or nested_page_fault else 2 if closed or absent else 1)and g['exit_code']==(1 if provider else 2 if closed or fault or absent else 0)
             if fault:assert g['protected_diagnostic']==dict(vector=12 if kind=='SS-limit'else 13,error=0,reason=0)
             if nested_page_fault:assert g['protected_diagnostic']==dict(vector=14,error=0,reason=0)
             assert g['system']==dict(TR=[0]*6,LDTR=[32,0x3000,31,0x82,0,1]if loaded_ldt else[0]*6)

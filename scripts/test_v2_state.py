@@ -9,7 +9,7 @@ from unicorn.x86_const import *
 
 BASE=0x10000
 SHA=lambda b:hashlib.sha256(b).hexdigest()
-NAMES=('boot map flush gate arch end regs segs bases limits access attrs gdtr idtr cr0 cr2 cr3 eip flags retired a20 cpl pending isr shadow physical tlb segments window length references dirty pages keys memo_refs ram_limit tlb_groups').split()
+NAMES=('boot map flush gate arch end regs segs bases limits access attrs gdtr idtr cr0 cr2 cr3 eip flags retired a20 cpl pending isr shadow physical tlb segments window length references dirty pages keys memo_refs ram_limit tlb_groups nonempty').split()
 
 
 def main():
@@ -39,7 +39,7 @@ dw v2_physical_frames,v2_tlb_frames,v2_segment_frames,v2_window_frame,v2_window_
 dw v2_frame_reference,v2_frame_dirty,v2_frame_pages
 dw v2_segment_page_keys,v2_segment_references
 dw v2_ram_limit_hi
-dw v2_tlb_frame_groups
+dw v2_tlb_frame_groups,v2_tlb_nonempty
 section .bss
 ; The production direct-fetch state is normally supplied by the CPU core.
 ; This native-only helper must bind it too,not omit the invalidation stores.
@@ -117,6 +117,7 @@ v2_fetch_window resb 15
     for action,oldgate,request,cleared in (('flush',1,None,True),('gate',1,0,True),('gate',0,1,True),('gate',1,1,False),('gate',1,2,False)):
         u=fresh();call(u,'boot');u.mem_write(BASE+abi['a20'],bytes([oldgate]))
         u.mem_write(BASE+abi['physical'],b'\x31\x42'*2048)
+        u.mem_write(BASE+abi['nonempty'],b'\1\0')
         u.mem_write(BASE+abi['tlb'],b'\x55\xaa'*8192)
         u.mem_write(BASE+abi['tlb_groups'],b'\x12\x84'*128)
         u.mem_write(BASE+abi['segments'],b'\x01\x30'*6)
@@ -133,8 +134,12 @@ v2_fetch_window resb 15
         elif action=='gate':old[140]=request
         assert bytes(u.mem_read(BASE+abi['arch'],142))==old
         assert bytes(u.mem_read(BASE+abi['physical'],4096))==b'\x31\x42'*2048
-        assert bytes(u.mem_read(BASE+abi['tlb'],16384))==(bytes(16384)if cleared else b'\x55\xaa'*8192)
-        assert bytes(u.mem_read(BASE+abi['tlb_groups'],256))==(bytes(256)if cleared else b'\x12\x84'*128)
+        # Rights carry validity. Flush retains the other arrays and eviction hints.
+        tlb=bytearray(b'\x55\xaa'*8192)
+        if cleared:tlb[8192:12288]=bytes(4096)
+        assert u.mem_read(BASE+abi['tlb'],16384)==tlb
+        assert int.from_bytes(u.mem_read(BASE+abi['nonempty'],2),'little')==int(not cleared)
+        assert bytes(u.mem_read(BASE+abi['tlb_groups'],256))==b'\x12\x84'*128
         assert bytes(u.mem_read(BASE+abi['segments'],12))==(bytes(12)if cleared else b'\x01\x30'*6)
         assert bytes(u.mem_read(BASE+abi['keys'],12))==(b'\xff'*12 if cleared else b'\x34\x02'*6)
         assert bytes(u.mem_read(BASE+abi['memo_refs'],12))==(bytes(12)if cleared else b'\x88\x77'*6)

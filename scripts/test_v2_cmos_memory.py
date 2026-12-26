@@ -87,8 +87,9 @@ def main():
           [bytes.fromhex(op) for op in ('b08e','e670','ba7100','b0ff','ee','b097',
                                        'e670','ec','a20005','b00e','e670','e471','a20105','f4')],
           eax=0xaabbccff,selector=0x0e,dx=0x71,expected_bytes=b'\0\xff')
+    check('RTC seconds at reset',8,[bytes.fromhex('b080'),b'\xe6\x70',b'\xe4\x71',b'\xf4'],
+          eax=0xaabbcc00,selector=0x80)
     for name, selector, instruction in [
-            ('RTC-unmodeled',0x80,b'\xe4\x71'),
             ('CMOS-shutdown-byte-unmodeled',0x0f,b'\xe4\x71'),
             ('CMOS-POST-write-unmodeled',0xb0,b'\xe6\x71'),
             ('CMOS-word-read-unmodeled',0x97,b'\xe5\x71')]:

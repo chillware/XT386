@@ -34,7 +34,8 @@ def main():
             ('paged-flat-kernel',0x80000011,2,0,0,0xffffffff,True),
             ('real',0x10,2,0,0,0xffffffff,False),
             ('V86',0x11,0x23002,3,0,0xffffffff,False),
-            ('ring3',0x11,2,3,0,0xffffffff,False),
+            ('ring3',0x11,2,3,0,0xffffffff,True),
+            ('ring2',0x11,2,2,0,0xffffffff,False),
             ('low-base',0x11,2,0,1,0xffffffff,False),
             ('high-base',0x11,2,0,0x10000,0xffffffff,False),
             ('low-limit',0x11,2,0,0,0xfffffffe,False),
@@ -54,6 +55,7 @@ def main():
                 finally:u.hook_del(hook)
                 assert done and u.reg_read(UC_X86_REG_SP)==m['stack_top'],name
             invoke('v2_cold_link_init')
+            invoke('v2_flat32_link_init')
             put('v2_cr0',cr0,4);put('v2_eflags',flags,4);put('v2_cpl',cpl,1);put('v2_code32',1,1)
             put('v2_segment_bases',base,4,4);put('v2_segment_limits',limit,4,4)
             put('v2_eip',0x1000,4);put('v2_direct_linear_page',0x1000,4);put('v2_direct_page',1);put('v2_direct_frame',0x3000);put('v2_direct_safe_end',4095)
@@ -66,7 +68,7 @@ def main():
             u.hook_add(UC_HOOK_CODE,observe)
             arch=bytes(u.mem_read(data+m['arch'],142))
             for repeat in range(3):
-                u.reg_write(UC_X86_REG_CS,address>>4)
+                u.reg_write(UC_X86_REG_CS,(address>>4)+code['v2_flat32_entry']['paragraph'])
                 u.emu_start(address+code['v2_flat32_entry']['PC'],0xfffff,count=10000,timeout=1000000)
                 assert stops==[want]*(repeat+1) and bytes(u.mem_read(data+m['arch'],142))==arch,(name,stops)
             if a.cache_proof:
@@ -82,7 +84,7 @@ def main():
                     # Republish this helper fixture's resident code-page proof.
                     # Notification effects are real;this is not a guest run.
                     put('v2_code32',1,1);put('v2_direct_linear_page',0x1000,4);put('v2_direct_page',1);put('v2_direct_frame',0x3000);put('v2_direct_safe_end',4095)
-                    u.reg_write(UC_X86_REG_CS,address>>4)
+                    u.reg_write(UC_X86_REG_CS,(address>>4)+code['v2_flat32_entry']['paragraph'])
                     u.emu_start(address+code['v2_flat32_entry']['PC'],0xfffff,count=10000,timeout=1000000)
                     assert stops[-1]==want and len(classifications)==expected_classifications
                     assert bytes(u.mem_read(data+m['arch'],142))==arch

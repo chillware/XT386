@@ -67,6 +67,7 @@ def main():
     assert bytes(u.mem_read(data+m['arch'],142))==arch
     assert all(get(k)==v for k,v in [('v2_clock_pending',1),('v2_irq_inservice',0x12),('v2_pic_extra_irr',0x90),('v2_interrupt_shadow',1)])
     return u.reg_read(UC_X86_REG_AX),bool(u.reg_read(UC_X86_REG_EFLAGS)&1)
+   call('v2_cold_link_init')
    value,failed=call('v2_mouse_video_acquire')
    expected_fail=name in ('bad-disable','bad-enable','enable-recovery','changed-hook','underlying-RAM')
    assert failed==expected_fail and(not failed or value==0xfe0f),(name,value,failed)

@@ -42,6 +42,12 @@ def main():
             assert time.monotonic()-START<180
             name,code,want,changes,*other=item;raw=bytes.fromhex(code);sector=bytearray(512);sector[:len(raw)]=raw;sector[510:]=b'\x55\xaa'
             if a.only and not fnmatch.fnmatchcase(name,a.only):continue
+            # Preserve the IF-setting operation, then make HLT terminal.
+            if want['EFLAGS'] & 0x200 and want['cr0'] & 1 == 0:
+                at=want['bases'][1]+want['EIP']-0x7c01
+                if 0<=at<509 and sector[at]==0xf4:
+                    sector[at:at+2]=b'\xfa\xf4'
+                    want=dict(want,EFLAGS=want['EFLAGS'] & ~0x200,EIP=want['EIP']+1,retired=want['retired']+1)
             # Explicit current W1 diskette-table/vector inventory;do not mutate
             # the retained pre-W1 case or infer this delta from candidate RAM.
             image=bytes(sector)+bytes(737280-512);cold=owned_removable_firmware(initial(sector,a.rom.read_bytes(),9));ram=bytearray(cold)
@@ -53,8 +59,9 @@ def main():
                 # The saved entry CPU/RAM remains literal;later #UD detection
                 # now reports5. Original old-stop2 records remain unchanged.
                 # PG fixtures deliberately do not map the IDT's page0:
-                # checked #UD entry then stops at that missing translation.
-                stop=2 if other[1].get('paging')else 5
+                # The last missing translation is the #DF gate at offset 64.
+                stop=5
+                if other[1].get('paging'):want=dict(want,cr2=8*8)
             # Original VM-entry positives intentionally stop at the next opcode.
             row=dict(name=name,PASS=False,actual=g['state'],expected=want,stop=g['stop'],expected_stop=stop,RAM_equal=g['effective_RAM']==ram,report=g['report']);rows.append(row);save()
             if g['state']!=want or g['effective_RAM']!=ram:(a.out/(name+'-RAM.gz')).write_bytes(gzip.compress(g['effective_RAM'],mtime=0))
