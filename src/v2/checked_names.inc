@@ -1,0 +1,655 @@
+; Static assembly namespaces for the careful boundary decoder.
+; No runtime table or default-OFF mode. State and literal ABI records are shared.
+; Globals/cross-function locals from the checked build79 native symbol map.
+%ifdef V2_REMOVE_CHECKED_NAMES
+%undef v2_irq_selected
+%undef v2_clock_sample.source_outside
+%undef v2_far_transfer_publish.protected_target
+%undef v2_incdec.preserve_carry
+%undef v2_modrm_after_byte.failed
+%undef v2_operand_ready.first
+%undef v2_operand_ready.limit_valid
+%undef v2_operand_ready.linear_ready
+%undef v2_operand_resolve.ignored
+%undef v2_protected_validate_entry.decode
+%undef v2_ve_descriptor.outside
+%undef v2_vm_require_iopl.allowed
+%undef v2_accumulator_extend
+%undef v2_alu_adc
+%undef v2_alu_add
+%undef v2_alu_and
+%undef v2_alu_dword_flags
+%undef v2_alu_immediate
+%undef v2_alu_logical_flags
+%undef v2_alu_narrow_flags
+%undef v2_alu_or
+%undef v2_alu_publish
+%undef v2_alu_sbb
+%undef v2_alu_sub
+%undef v2_alu_table
+%undef v2_alu_xor
+%undef v2_b87_accessed
+%undef v2_b87_commit_table
+%undef v2_b87_descriptor
+%undef v2_b87_get
+%undef v2_b87_put
+%undef v2_binary_modrm
+%undef v2_bios87
+%undef v2_bios_bad_helper
+%undef v2_bios_disk
+%undef v2_bios_keyboard
+%undef v2_bios_memory
+%undef v2_bios_native_failure
+%undef v2_bios_video
+%undef v2_bit
+%undef v2_bit_scan
+%undef v2_outer_iret
+%undef v2_outer_retf16
+%undef v2_outer_return_span
+%undef v2_descriptor_query
+%undef v2_boundary_before_fetch
+%undef v2_branch_target
+%undef v2_bulk_probe
+%undef v2_capture_if_stopped
+%undef v2_capture_length
+%undef v2_clc
+%undef v2_cld
+%undef v2_cli
+%undef v2_clock_completed
+%undef v2_clock_irq_committed
+%undef v2_clock_maintain
+%undef v2_clock_native
+%undef v2_clock_origin
+%undef v2_clock_reset
+%undef v2_clock_sample
+%undef v2_clts
+%undef v2_cmc
+%undef v2_condition_be
+%undef v2_condition_c
+%undef v2_condition_l
+%undef v2_condition_le
+%undef v2_condition_o
+%undef v2_condition_p
+%undef v2_condition_s
+%undef v2_condition_signed
+%undef v2_condition_true
+%undef v2_condition_value
+%undef v2_condition_z
+%undef v2_conditional_apply
+%undef v2_conditional_short
+%undef v2_conditions
+%undef v2_control_commit
+%undef v2_control_register
+%undef v2_debug_register
+%undef v2_core_discard
+%undef v2_data_width
+%undef v2_decode_next_ip
+%undef v2_decode_opcode
+%undef v2_diagnostic_capture
+%undef v2_diagnostic_note_write
+%undef v2_diagnostic_physical
+%undef v2_diagnostic_pointer
+%undef v2_disk_prepare
+%undef v2_disk_source
+%undef v2_disk_status_store
+%undef v2_dispatch
+%undef v2_divide
+%undef v2_divide_error
+%undef v2_dma_decode
+%undef v2_dma_in
+%undef v2_dma_match
+%undef v2_dma_out
+%undef v2_dma_reset
+%undef v2_escape
+%undef v2_invalid_opcode
+%undef v2_reserved_escape
+%undef v2_event_address
+%undef v2_event_entry
+%undef v2_event_frontier
+%undef v2_event_native_error
+%undef v2_event_push_value
+%undef v2_exchange
+%undef v2_exchange_accumulator
+%undef v2_existing_stop
+%undef v2_extend_move
+%undef v2_far_call
+%undef v2_far_jump
+%undef v2_far_jump_target
+%undef v2_far_return
+%undef v2_far_stack_address
+%undef v2_far_transfer_publish
+%undef v2_fetch_byte
+%undef v2_flags_stack
+%undef v2_gp_dispatch
+%undef v2_gp_reset
+%undef v2_group3
+%undef v2_group_immediate
+%undef v2_halt
+%undef v2_imul_explicit
+%undef v2_incdec
+%undef v2_indirect
+%undef v2_io_reset
+%undef v2_iret
+%undef v2_irq_accept
+%undef v2_jump_near
+%undef v2_jump_short
+%undef v2_keyboard_signature
+%undef v2_lea
+%undef v2_lmsw
+%undef v2_loop
+%undef v2_memory_signature
+%undef v2_mode_before_fetch
+%undef v2_mode_frontier
+%undef v2_modrm_after_byte
+%undef v2_modrm_decode
+%undef v2_modrm_decode32
+%undef v2_moffs
+%undef v2_mov_immediate
+%undef v2_move_real_segment
+%undef v2_multiply
+%undef v2_near_call
+%undef v2_near_return
+%undef v2_operand_ignored
+%undef v2_operand_lookup
+%undef v2_operand_read
+%undef v2_operand_ready
+%undef v2_operand_resolve
+%undef v2_operand_rom
+%undef v2_operand_store
+%undef v2_operand_written
+%undef v2_page_byte_or
+%undef v2_page_cached
+%undef v2_page_denied
+%undef v2_page_entry_read
+%undef v2_page_frontier
+%undef v2_page_native_error
+%undef v2_page_reset
+%undef v2_page_result_error
+%undef v2_page_return
+%undef v2_page_walk
+%undef v2_pm_fault
+%undef v2_pm_memory_rights
+%undef v2_pm_outside
+%undef v2_pm_reset
+%undef v2_pointer_legacy
+%undef v2_pointer_word
+%undef v2_port_controller_out
+%undef v2_port_eoi
+%undef v2_port_in
+%undef v2_port_wide
+%undef v2_prefix_address
+%undef v2_prefix_operand
+%undef v2_prefix_segment
+%undef v2_prefix_segment0
+%undef v2_prefix_segment1
+%undef v2_prefix_segment2
+%undef v2_prefix_segment3
+%undef v2_prefix_segment4
+%undef v2_prefix_segment5
+%undef v2_product_read_rm
+%undef v2_protected_accessed
+%undef v2_protected_accessed_prepare
+%undef v2_protected_commit
+%undef v2_protected_far_call
+%undef v2_protected_far_return
+%undef v2_protected_prepare
+%undef v2_protected_prepare_checked
+%undef v2_protected_return_prepare
+%undef v2_protected_target
+%undef v2_protected_validate
+%undef v2_protected_validate_entry
+%undef v2_protected_validate_outer
+%undef v2_protected_validate_return
+%undef v2_publish_real_segment
+%undef v2_queue_irq
+%undef v2_read_register
+%undef v2_real_interrupt
+%undef v2_real_return_cache_check
+%undef v2_recheck_work
+%undef v2_register_offset
+%undef v2_repeat_after
+%undef v2_repeat_bulk
+%undef v2_repeat_loop
+%undef v2_repeat_prefix
+%undef v2_retire
+%undef v2_retire_cold
+%undef v2_retire_publish
+%undef v2_retire_ready
+%undef v2_retire_target
+%undef v2_return_logical
+%undef v2_return_read
+%undef v2_shift
+%undef v2_double_shift
+%undef v2_shift_compute
+%undef v2_shift_compute.result
+%undef v2_shift_bit_carry
+%undef v2_shift_rcl
+%undef v2_shift_rcr
+%undef v2_shift_rol
+%undef v2_shift_ror
+%undef v2_shift_sar
+%undef v2_shift_shl
+%undef v2_shift_shr
+%undef v2_shift_top
+%undef v2_shift_table
+%undef v2_smsw
+%undef v2_stack_group
+%undef v2_stack_immediate
+%undef v2_stack_pop
+%undef v2_stack_pop_rm
+%undef v2_stack_push
+%undef v2_stack_read
+%undef v2_stack_register
+%undef v2_stack_segment
+%undef v2_stack_segment_extended
+%undef v2_stack_segment_legacy
+%undef v2_stack_width
+%undef v2_status_transfer
+%undef v2_stc
+%undef v2_std
+%undef v2_step
+%undef v2_step_return
+%undef v2_sti
+%undef v2_string
+%undef v2_string_check
+%undef v2_string_destination_offset
+%undef v2_string_element
+%undef v2_string_source
+%undef v2_system_group
+%undef v2_system_reset
+%undef v2_table_register
+%undef v2_translate_linear
+%undef v2_v86_iret
+%undef v2_ve_decode
+%undef v2_ve_descriptor
+%undef v2_ve_frame_address
+%undef v2_ve_load_cache
+%undef v2_ve_read
+%undef v2_ve_save_cache
+%undef v2_ve_store
+%undef v2_video_bad_helper
+%undef v2_video_bda
+%undef v2_video_cell
+%undef v2_video_finish
+%undef v2_video_mode3
+%undef v2_video_mode_bytes
+%undef v2_video_mode_table
+%undef v2_video_native_failure
+%undef v2_video_page_written
+%undef v2_video_position
+%undef v2_video_scroll
+%undef v2_video_scroll_run
+%undef v2_video_signature
+%undef v2_video_tty
+%undef v2_video_write_cells
+%undef v2_vm_fault_vector
+%undef v2_vm_gate_vector
+%undef v2_vm_gp
+%undef v2_vm_io_bitmap
+%undef v2_vm_io_permission
+%undef v2_vm_privileged
+%undef v2_vm_require_iopl
+%undef v2_vm_segment
+%undef v2_vm_slot
+%undef v2_vm_read_phase
+%undef v2_ve_resident_frame
+%undef v2_vm_software_vector
+%undef v2_vm_span
+%undef v2_window_refill
+%undef v2_write_register
+%undef v2_xlat
+%else
+%define v2_clock_sample.source_outside v2_checked_clock_sample.source_outside
+%define v2_far_transfer_publish.protected_target v2_checked_far_transfer_publish.protected_target
+%define v2_incdec.preserve_carry v2_checked_incdec.preserve_carry
+%define v2_modrm_after_byte.failed v2_checked_modrm_after_byte.failed
+%define v2_operand_ready.first v2_checked_operand_ready.first
+%define v2_operand_ready.limit_valid v2_checked_operand_ready.limit_valid
+%define v2_operand_ready.linear_ready v2_checked_operand_ready.linear_ready
+%define v2_operand_resolve.ignored v2_checked_operand_resolve.ignored
+%define v2_protected_validate_entry.decode v2_checked_protected_validate_entry.decode
+%define v2_ve_descriptor.outside v2_checked_ve_descriptor.outside
+%define v2_vm_require_iopl.allowed v2_checked_vm_require_iopl.allowed
+%define v2_accumulator_extend v2_checked_accumulator_extend
+%define v2_alu_adc v2_checked_alu_adc
+%define v2_alu_add v2_checked_alu_add
+%define v2_alu_and v2_checked_alu_and
+%define v2_alu_dword_flags v2_checked_alu_dword_flags
+%define v2_alu_immediate v2_checked_alu_immediate
+%define v2_alu_logical_flags v2_checked_alu_logical_flags
+%define v2_alu_narrow_flags v2_checked_alu_narrow_flags
+%define v2_alu_or v2_checked_alu_or
+%define v2_alu_publish v2_checked_alu_publish
+%define v2_alu_sbb v2_checked_alu_sbb
+%define v2_alu_sub v2_checked_alu_sub
+%define v2_alu_table v2_checked_alu_table
+%define v2_alu_xor v2_checked_alu_xor
+%define v2_b87_accessed v2_checked_b87_accessed
+%define v2_b87_commit_table v2_checked_b87_commit_table
+%define v2_b87_descriptor v2_checked_b87_descriptor
+%define v2_b87_get v2_checked_b87_get
+%define v2_b87_put v2_checked_b87_put
+%define v2_binary_modrm v2_checked_binary_modrm
+%define v2_bios87 v2_checked_bios87
+%define v2_bios_bad_helper v2_checked_bios_bad_helper
+%define v2_bios_disk v2_checked_bios_disk
+%define v2_bios_keyboard v2_checked_bios_keyboard
+%define v2_bios_memory v2_checked_bios_memory
+%define v2_bios_native_failure v2_checked_bios_native_failure
+%define v2_bios_video v2_checked_bios_video
+%define v2_bit v2_checked_bit
+%define v2_bit_scan v2_checked_bit_scan
+%define v2_outer_iret v2_checked_outer_iret
+%define v2_outer_retf16 v2_checked_outer_retf16
+%define v2_outer_return_span v2_checked_outer_return_span
+%define v2_descriptor_query v2_checked_descriptor_query
+%define v2_boundary_before_fetch v2_checked_boundary_before_fetch
+%define v2_branch_target v2_checked_branch_target
+%define v2_bulk_probe v2_checked_bulk_probe
+%define v2_capture_if_stopped v2_checked_capture_if_stopped
+%define v2_capture_length v2_checked_capture_length
+%define v2_clc v2_checked_clc
+%define v2_cld v2_checked_cld
+%define v2_cli v2_checked_cli
+%define v2_clock_completed v2_checked_clock_completed
+%define v2_clock_irq_committed v2_checked_clock_irq_committed
+%define v2_clock_maintain v2_checked_clock_maintain
+%define v2_clock_native v2_checked_clock_native
+%define v2_clock_origin v2_checked_clock_origin
+%define v2_clock_reset v2_checked_clock_reset
+%define v2_clock_sample v2_checked_clock_sample
+%define v2_clts v2_checked_clts
+%define v2_cmc v2_checked_cmc
+%define v2_condition_be v2_checked_condition_be
+%define v2_condition_c v2_checked_condition_c
+%define v2_condition_l v2_checked_condition_l
+%define v2_condition_le v2_checked_condition_le
+%define v2_condition_o v2_checked_condition_o
+%define v2_condition_p v2_checked_condition_p
+%define v2_condition_s v2_checked_condition_s
+%define v2_condition_signed v2_checked_condition_signed
+%define v2_condition_true v2_checked_condition_true
+%define v2_condition_value v2_checked_condition_value
+%define v2_condition_z v2_checked_condition_z
+%define v2_conditional_apply v2_checked_conditional_apply
+%define v2_conditional_short v2_checked_conditional_short
+%define v2_conditions v2_checked_conditions
+%define v2_control_commit v2_checked_control_commit
+%define v2_control_register v2_checked_control_register
+%define v2_debug_register v2_checked_debug_register
+%define v2_core_discard v2_checked_core_discard
+%define v2_data_width v2_checked_data_width
+%define v2_decode_next_ip v2_checked_decode_next_ip
+%define v2_decode_opcode v2_checked_decode_opcode
+%define v2_diagnostic_capture v2_checked_diagnostic_capture
+%define v2_diagnostic_note_write v2_checked_diagnostic_note_write
+%define v2_diagnostic_physical v2_checked_diagnostic_physical
+%define v2_diagnostic_pointer v2_checked_diagnostic_pointer
+%define v2_disk_prepare v2_checked_disk_prepare
+%define v2_disk_source v2_checked_disk_source
+%define v2_disk_status_store v2_checked_disk_status_store
+%define v2_dispatch v2_checked_dispatch
+%define v2_divide v2_checked_divide
+%define v2_divide_error v2_checked_divide_error
+%define v2_dma_decode v2_checked_dma_decode
+%define v2_dma_in v2_checked_dma_in
+%define v2_dma_match v2_checked_dma_match
+%define v2_dma_out v2_checked_dma_out
+%define v2_dma_reset v2_checked_dma_reset
+%define v2_escape v2_checked_escape
+%define v2_invalid_opcode v2_checked_invalid_opcode
+%define v2_reserved_escape v2_checked_reserved_escape
+%define v2_event_address v2_checked_event_address
+%define v2_event_entry v2_checked_event_entry
+%define v2_event_frontier v2_checked_event_frontier
+%define v2_event_native_error v2_checked_event_native_error
+%define v2_event_push_value v2_checked_event_push_value
+%define v2_exchange v2_checked_exchange
+%define v2_exchange_accumulator v2_checked_exchange_accumulator
+%define v2_existing_stop v2_checked_existing_stop
+%define v2_extend_move v2_checked_extend_move
+%define v2_far_call v2_checked_far_call
+%define v2_far_jump v2_checked_far_jump
+%define v2_far_jump_target v2_checked_far_jump_target
+%define v2_far_return v2_checked_far_return
+%define v2_far_stack_address v2_checked_far_stack_address
+%define v2_far_transfer_publish v2_checked_far_transfer_publish
+%define v2_fetch_byte v2_checked_fetch_byte
+%define v2_flags_stack v2_checked_flags_stack
+%define v2_gp_dispatch v2_checked_gp_dispatch
+%define v2_gp_reset v2_checked_gp_reset
+%define v2_group3 v2_checked_group3
+%define v2_group_immediate v2_checked_group_immediate
+%define v2_halt v2_checked_halt
+%define v2_imul_explicit v2_checked_imul_explicit
+%define v2_incdec v2_checked_incdec
+%define v2_indirect v2_checked_indirect
+%define v2_io_reset v2_checked_io_reset
+%define v2_irq_selected v2_checked_irq_selected
+%define v2_iret v2_checked_iret
+%define v2_irq_accept v2_checked_irq_accept
+%define v2_jump_near v2_checked_jump_near
+%define v2_jump_short v2_checked_jump_short
+%define v2_keyboard_signature v2_checked_keyboard_signature
+%define v2_lea v2_checked_lea
+%define v2_lmsw v2_checked_lmsw
+%define v2_loop v2_checked_loop
+%define v2_memory_signature v2_checked_memory_signature
+%define v2_mode_before_fetch v2_checked_mode_before_fetch
+%define v2_mode_frontier v2_checked_mode_frontier
+%define v2_modrm_after_byte v2_checked_modrm_after_byte
+%define v2_modrm_decode v2_checked_modrm_decode
+%define v2_modrm_decode32 v2_checked_modrm_decode32
+%define v2_moffs v2_checked_moffs
+%define v2_mov_immediate v2_checked_mov_immediate
+%define v2_move_real_segment v2_checked_move_real_segment
+%define v2_multiply v2_checked_multiply
+%define v2_near_call v2_checked_near_call
+%define v2_near_return v2_checked_near_return
+%define v2_operand_ignored v2_checked_operand_ignored
+%define v2_operand_lookup v2_checked_operand_lookup
+%define v2_operand_read v2_checked_operand_read
+%define v2_operand_ready v2_checked_operand_ready
+%define v2_operand_resolve v2_checked_operand_resolve
+%define v2_operand_rom v2_checked_operand_rom
+%define v2_operand_store v2_checked_operand_store
+%define v2_operand_written v2_checked_operand_written
+%define v2_page_byte_or v2_checked_page_byte_or
+%define v2_page_cached v2_checked_page_cached
+%define v2_page_denied v2_checked_page_denied
+%define v2_page_entry_read v2_checked_page_entry_read
+%define v2_page_frontier v2_checked_page_frontier
+%define v2_page_native_error v2_checked_page_native_error
+%define v2_page_reset v2_checked_page_reset
+%define v2_page_result_error v2_checked_page_result_error
+%define v2_page_return v2_checked_page_return
+%define v2_page_walk v2_checked_page_walk
+%define v2_pm_fault v2_checked_pm_fault
+%define v2_pm_memory_rights v2_checked_pm_memory_rights
+%define v2_pm_outside v2_checked_pm_outside
+%define v2_pm_reset v2_checked_pm_reset
+%define v2_pointer_legacy v2_checked_pointer_legacy
+%define v2_pointer_word v2_checked_pointer_word
+%define v2_port_controller_out v2_checked_port_controller_out
+%define v2_port_eoi v2_checked_port_eoi
+%define v2_port_in v2_checked_port_in
+%define v2_port_wide v2_checked_port_wide
+%define v2_prefix_address v2_checked_prefix_address
+%define v2_prefix_operand v2_checked_prefix_operand
+%define v2_prefix_segment v2_checked_prefix_segment
+%define v2_prefix_segment0 v2_checked_prefix_segment0
+%define v2_prefix_segment1 v2_checked_prefix_segment1
+%define v2_prefix_segment2 v2_checked_prefix_segment2
+%define v2_prefix_segment3 v2_checked_prefix_segment3
+%define v2_prefix_segment4 v2_checked_prefix_segment4
+%define v2_prefix_segment5 v2_checked_prefix_segment5
+%define v2_product_read_rm v2_checked_product_read_rm
+%define v2_protected_accessed v2_checked_protected_accessed
+%define v2_protected_accessed_prepare v2_checked_protected_accessed_prepare
+%define v2_protected_commit v2_checked_protected_commit
+%define v2_protected_far_call v2_checked_protected_far_call
+%define v2_protected_far_return v2_checked_protected_far_return
+%define v2_protected_prepare v2_checked_protected_prepare
+%define v2_protected_prepare_checked v2_checked_protected_prepare_checked
+%define v2_protected_return_prepare v2_checked_protected_return_prepare
+%define v2_protected_target v2_checked_protected_target
+%define v2_protected_validate v2_checked_protected_validate
+%define v2_protected_validate_entry v2_checked_protected_validate_entry
+%define v2_protected_validate_outer v2_checked_protected_validate_outer
+%define v2_protected_validate_return v2_checked_protected_validate_return
+%define v2_publish_real_segment v2_checked_publish_real_segment
+%define v2_queue_irq v2_checked_queue_irq
+%define v2_read_register v2_checked_read_register
+%define v2_real_interrupt v2_checked_real_interrupt
+%define v2_real_return_cache_check v2_checked_real_return_cache_check
+%define v2_recheck_work v2_checked_recheck_work
+%define v2_register_offset v2_checked_register_offset
+%define v2_repeat_after v2_checked_repeat_after
+%define v2_repeat_bulk v2_checked_repeat_bulk
+%define v2_repeat_loop v2_checked_repeat_loop
+%define v2_repeat_prefix v2_checked_repeat_prefix
+%define v2_retire v2_checked_retire
+%define v2_retire_cold v2_checked_retire_cold
+%define v2_retire_publish v2_checked_retire_publish
+%define v2_retire_ready v2_checked_retire_ready
+%define v2_retire_target v2_checked_retire_target
+%define v2_return_logical v2_checked_return_logical
+%define v2_return_read v2_checked_return_read
+%define v2_shift v2_checked_shift
+%define v2_double_shift v2_checked_double_shift
+%define v2_shift_compute v2_checked_shift_compute
+%define v2_shift_compute.result v2_checked_shift_compute.result
+%define v2_shift_bit_carry v2_checked_shift_bit_carry
+%define v2_shift_rcl v2_checked_shift_rcl
+%define v2_shift_rcr v2_checked_shift_rcr
+%define v2_shift_rol v2_checked_shift_rol
+%define v2_shift_ror v2_checked_shift_ror
+%define v2_shift_sar v2_checked_shift_sar
+%define v2_shift_shl v2_checked_shift_shl
+%define v2_shift_shr v2_checked_shift_shr
+%define v2_shift_top v2_checked_shift_top
+%define v2_shift_table v2_checked_shift_table
+%define v2_smsw v2_checked_smsw
+%define v2_stack_group v2_checked_stack_group
+%define v2_stack_immediate v2_checked_stack_immediate
+%define v2_stack_pop v2_checked_stack_pop
+%define v2_stack_pop_rm v2_checked_stack_pop_rm
+%define v2_stack_push v2_checked_stack_push
+%define v2_stack_read v2_checked_stack_read
+%define v2_stack_register v2_checked_stack_register
+%define v2_stack_segment v2_checked_stack_segment
+%define v2_stack_segment_extended v2_checked_stack_segment_extended
+%define v2_stack_segment_legacy v2_checked_stack_segment_legacy
+%define v2_stack_width v2_checked_stack_width
+%define v2_status_transfer v2_checked_status_transfer
+%define v2_stc v2_checked_stc
+%define v2_std v2_checked_std
+%define v2_step v2_checked_step
+%define v2_step_return v2_checked_step_return
+%define v2_sti v2_checked_sti
+%define v2_string v2_checked_string
+%define v2_string_check v2_checked_string_check
+%define v2_string_destination_offset v2_checked_string_destination_offset
+%define v2_string_element v2_checked_string_element
+%define v2_string_source v2_checked_string_source
+%define v2_system_group v2_checked_system_group
+%define v2_system_reset v2_checked_system_reset
+%define v2_table_register v2_checked_table_register
+%define v2_translate_linear v2_checked_translate_linear
+%define v2_v86_iret v2_checked_v86_iret
+%define v2_ve_decode v2_checked_ve_decode
+%define v2_ve_descriptor v2_checked_ve_descriptor
+%define v2_ve_frame_address v2_checked_ve_frame_address
+%define v2_ve_load_cache v2_checked_ve_load_cache
+%define v2_ve_read v2_checked_ve_read
+%define v2_ve_save_cache v2_checked_ve_save_cache
+%define v2_ve_store v2_checked_ve_store
+%define v2_video_bad_helper v2_checked_video_bad_helper
+%define v2_video_bda v2_checked_video_bda
+%define v2_video_cell v2_checked_video_cell
+%define v2_video_finish v2_checked_video_finish
+%define v2_video_mode3 v2_checked_video_mode3
+%define v2_video_mode_bytes v2_checked_video_mode_bytes
+%define v2_video_mode_table v2_checked_video_mode_table
+%define v2_video_native_failure v2_checked_video_native_failure
+%define v2_video_page_written v2_checked_video_page_written
+%define v2_video_position v2_checked_video_position
+%define v2_video_scroll v2_checked_video_scroll
+%define v2_video_scroll_run v2_checked_video_scroll_run
+%define v2_video_signature v2_checked_video_signature
+%define v2_video_tty v2_checked_video_tty
+%define v2_video_write_cells v2_checked_video_write_cells
+%define v2_vm_fault_vector v2_checked_vm_fault_vector
+%define v2_vm_gate_vector v2_checked_vm_gate_vector
+%define v2_vm_gp v2_checked_vm_gp
+%define v2_vm_io_bitmap v2_checked_vm_io_bitmap
+%define v2_vm_io_permission v2_checked_vm_io_permission
+%define v2_vm_privileged v2_checked_vm_privileged
+%define v2_vm_require_iopl v2_checked_vm_require_iopl
+%define v2_vm_segment v2_checked_vm_segment
+%define v2_vm_slot v2_checked_vm_slot
+%define v2_vm_read_phase v2_checked_vm_read_phase
+%define v2_ve_resident_frame v2_checked_ve_resident_frame
+%define v2_vm_software_vector v2_checked_vm_software_vector
+%define v2_vm_span v2_checked_vm_span
+%define v2_window_refill v2_checked_window_refill
+%define v2_write_register v2_checked_write_register
+%define v2_xlat v2_checked_xlat
+%endif
+
+%undef v2_enter_leave
+%ifndef V2_REMOVE_CHECKED_NAMES
+%define v2_enter_leave v2_checked_enter_leave
+%endif
+
+%undef v2_protected_interrupt
+%undef v2_gp_dispatch.protected_common
+%ifndef V2_REMOVE_CHECKED_NAMES
+%define v2_protected_interrupt v2_checked_protected_interrupt
+%define v2_gp_dispatch.protected_common v2_checked_gp_dispatch.protected_common
+%endif
+
+%undef v2_string_io
+%ifndef V2_REMOVE_CHECKED_NAMES
+%define v2_string_io v2_checked_string_io
+%endif
+
+%undef v2_string_io_element
+%ifndef V2_REMOVE_CHECKED_NAMES
+%define v2_string_io_element v2_checked_string_io_element
+%endif
+
+%undef v2_protected_irq_entry
+%ifndef V2_REMOVE_CHECKED_NAMES
+%define v2_protected_irq_entry v2_checked_protected_irq_entry
+%endif
+
+%undef v2_arpl_mode
+%ifndef V2_REMOVE_CHECKED_NAMES
+%define v2_arpl_mode v2_checked_arpl_mode
+%endif
+
+%undef v2_cli_iopl
+%ifndef V2_REMOVE_CHECKED_NAMES
+%define v2_cli_iopl v2_checked_cli_iopl
+%endif
+
+%undef v2_user_software_vector
+%ifndef V2_REMOVE_CHECKED_NAMES
+%define v2_user_software_vector v2_checked_user_software_vector
+%endif
+
+%undef v2_user_fault_vector
+%ifndef V2_REMOVE_CHECKED_NAMES
+%define v2_user_fault_vector v2_checked_user_fault_vector
+%endif
+
+%undef v2_descriptor_query.after_decode
+%ifndef V2_REMOVE_CHECKED_NAMES
+%define v2_descriptor_query.after_decode v2_checked_descriptor_query.after_decode
+%endif
+
+%undef v2_gp_dispatch.UD_privilege_valid
+%ifndef V2_REMOVE_CHECKED_NAMES
+%define v2_gp_dispatch.UD_privilege_valid v2_checked_gp_dispatch.UD_privilege_valid
+%endif

@@ -1,0 +1,1 @@
+BIOS16=bytes.fromhex('fbfc80fc00750bb401cdf174fab400cdf1cf80fc017505cdf1ca0200cdf1cf')

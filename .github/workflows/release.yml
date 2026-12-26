@@ -1,0 +1,53 @@
+name: Package XT386 for DOS
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      expected_zip_sha256:
+        description: Optional SHA-256 from a local package of this revision
+        required: false
+        type: string
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13.14'
+      - run: python scripts/test_v2_release_text.py
+      - run: python scripts/bootstrap.py --release
+      - run: python scripts/package_v2_release.py --out dist
+      - name: Verify and write archive checksum
+        shell: pwsh
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_zip_sha256 }}
+        run: |
+          $hash = (Get-FileHash dist/XT386.ZIP -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($env:EXPECTED_SHA -and $hash -ne $env:EXPECTED_SHA) { throw 'Local and workflow ZIP hashes differ' }
+          "$hash  XT386.ZIP" | Set-Content dist/SHA256.TXT -Encoding ascii
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: XT386-DOS
+          path: |
+            dist/XT386.ZIP
+            dist/SHA256.TXT
+          if-no-files-found: error
+  draft:
+    if: github.event_name == 'push'
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: XT386-DOS
+      - name: Attach the package to a draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: gh release create "$TAG" XT386.ZIP --repo "$GITHUB_REPOSITORY" --verify-tag --draft --title "$TAG" --notes "Unpack XT386.ZIP into one directory. The README and firmware licence are included."

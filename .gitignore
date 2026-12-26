@@ -1,0 +1,18 @@
+/build/
+/tools/
+/local/
+__pycache__/
+*.pyc
+# Privately supplied guest media must never be published.
+*.iso
+*.img
+*.ima
+*.vhd
+*.vhdx
+
+/src/bios_irq.bin
+/dist*/
+*.xtstate
+*.rom
+*.hdd
+*.zip
